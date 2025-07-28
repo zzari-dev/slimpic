@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/compression_settings.dart';
 import '../repositories/image_repository.dart';
 import '../services/ad_service.dart';
+import '../services/image_service.dart';
 import '../core/di.dart';
 import '../core/error_types.dart';
 import '../core/logger.dart';
