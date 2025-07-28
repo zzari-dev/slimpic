@@ -6,6 +6,8 @@ class CompressionSettings {
   final int? targetWidth;
   final int? targetHeight;
   final bool maintainAspectRatio;
+  final bool removeExif;
+  final bool removeGps;
 
   const CompressionSettings({
     this.quality = 80,
@@ -13,6 +15,8 @@ class CompressionSettings {
     this.targetWidth,
     this.targetHeight,
     this.maintainAspectRatio = true,
+    this.removeExif = true,
+    this.removeGps = true,
   });
 
   CompressionSettings copyWith({
@@ -21,6 +25,8 @@ class CompressionSettings {
     int? targetWidth,
     int? targetHeight,
     bool? maintainAspectRatio,
+    bool? removeExif,
+    bool? removeGps,
   }) {
     return CompressionSettings(
       quality: quality ?? this.quality,
@@ -28,6 +34,8 @@ class CompressionSettings {
       targetWidth: targetWidth ?? this.targetWidth,
       targetHeight: targetHeight ?? this.targetHeight,
       maintainAspectRatio: maintainAspectRatio ?? this.maintainAspectRatio,
+      removeExif: removeExif ?? this.removeExif,
+      removeGps: removeGps ?? this.removeGps,
     );
   }
 }

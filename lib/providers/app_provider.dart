@@ -1,16 +1,18 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../models/compression_settings.dart';
-import '../services/image_service.dart';
+import '../repositories/image_repository.dart';
 import '../services/ad_service.dart';
+import '../core/di.dart';
+import '../core/error_types.dart';
+import '../core/logger.dart';
 
 class AppProvider extends ChangeNotifier {
   AppState _state = const AppState();
   AppState get state => _state;
 
-  final ImagePicker _picker = ImagePicker();
-  final AdService _adService = AdService();
+  final ImageRepository _imageRepository = getIt<ImageRepository>();
+  final AdService _adService = getIt<AdService>();
 
   void updateSettings(CompressionSettings settings) {
     _state = _state.copyWith(settings: settings);
@@ -19,27 +21,8 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> pickSingleImage() async {
     try {
-      final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-      if (pickedFile != null) {
-        final file = File(pickedFile.path);
-        _state = _state.copyWith(
-          selectedImages: [file],
-          compressedImage: null,
-          result: null,
-          status: CompressionStatus.idle,
-        );
-        notifyListeners();
-      }
-    } catch (e) {
-      _showError('이미지 선택 실패: $e');
-    }
-  }
-
-  Future<void> pickMultipleImages() async {
-    try {
-      final pickedFiles = await _picker.pickMultiImage();
-      if (pickedFiles.isNotEmpty) {
-        final files = pickedFiles.map((file) => File(file.path)).toList();
+      final files = await _imageRepository.pickSingleImage();
+      if (files.isNotEmpty) {
         _state = _state.copyWith(
           selectedImages: files,
           compressedImage: null,
@@ -47,8 +30,35 @@ class AppProvider extends ChangeNotifier {
           status: CompressionStatus.idle,
         );
         notifyListeners();
+        AppLogger.info('Single image selected: ${files.first.path}');
       }
+    } on ImagePickerException catch (e) {
+      AppLogger.error('Image picker error', e);
+      _showError('이미지 선택 실패: ${e.message}');
     } catch (e) {
+      AppLogger.error('Unexpected error in pickSingleImage', e);
+      _showError('이미지 선택 실패: $e');
+    }
+  }
+
+  Future<void> pickMultipleImages() async {
+    try {
+      final files = await _imageRepository.pickMultipleImages();
+      if (files.isNotEmpty) {
+        _state = _state.copyWith(
+          selectedImages: files,
+          compressedImage: null,
+          result: null,
+          status: CompressionStatus.idle,
+        );
+        notifyListeners();
+        AppLogger.info('Multiple images selected: ${files.length} files');
+      }
+    } on ImagePickerException catch (e) {
+      AppLogger.error('Image picker error', e);
+      _showError('이미지 선택 실패: ${e.message}');
+    } catch (e) {
+      AppLogger.error('Unexpected error in pickMultipleImages', e);
       _showError('이미지 선택 실패: $e');
     }
   }
@@ -60,7 +70,8 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await ImageService.compressImages(
+      AppLogger.info('Starting compression for ${_state.selectedImages.length} images');
+      final result = await _imageRepository.compressImages(
         _state.selectedImages,
         _state.settings,
       );
@@ -76,12 +87,16 @@ class AppProvider extends ChangeNotifier {
           ],
         );
         
-        // 전면 광고 표시
+        AppLogger.info('Compression completed: ${result.savedPercent}% saved');
         _adService.showInterstitialAd();
       } else {
         _showError('압축할 수 있는 이미지가 없습니다');
       }
+    } on CompressionException catch (e) {
+      AppLogger.error('Compression error', e);
+      _showError('압축 실패: ${e.message}');
     } catch (e) {
+      AppLogger.error('Unexpected error in compressImages', e);
       _showError('압축 실패: $e');
     }
 
