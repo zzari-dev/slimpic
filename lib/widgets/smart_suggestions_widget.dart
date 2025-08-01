@@ -66,6 +66,7 @@ class SmartSuggestionsWidget extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       suggestion.title,
@@ -74,6 +75,8 @@ class SmartSuggestionsWidget extends StatelessWidget {
                         color: suggestion.color,
                         fontSize: 14,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       suggestion.description,
@@ -81,6 +84,8 @@ class SmartSuggestionsWidget extends StatelessWidget {
                         fontSize: 12,
                         color: Colors.grey.shade600,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

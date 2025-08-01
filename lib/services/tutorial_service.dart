@@ -6,7 +6,7 @@ class TutorialService {
 
   static Future<bool> shouldShowTutorial(String tutorialId) async {
     final prefs = await SharedPreferences.getInstance();
-    return !prefs.getBool('$_tutorialKey$tutorialId') ?? true;
+    return !(prefs.getBool('$_tutorialKey$tutorialId') ?? false);
   }
 
   static Future<void> markTutorialAsShown(String tutorialId) async {

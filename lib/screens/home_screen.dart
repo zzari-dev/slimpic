@@ -9,11 +9,11 @@ import '../models/compression_settings.dart';
 import '../core/di.dart';
 import '../services/ad_service.dart';
 import '../widgets/smart_compression_info.dart';
-import '../widgets/quick_actions_widget.dart';
+// import '../widgets/quick_actions_widget.dart'; // 제거됨
 import '../widgets/image_comparison_widget.dart';
 import '../widgets/help_tooltip_widget.dart';
 import '../widgets/smart_suggestions_widget.dart';
-import '../widgets/floating_action_menu.dart';
+// import '../widgets/floating_action_menu.dart'; // 제거됨
 import '../widgets/keyboard_shortcuts_widget.dart';
 import '../services/tutorial_service.dart';
 import 'saved_images_screen.dart';
@@ -111,10 +111,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ),
                         const SizedBox(height: 20),
                         
-                        // 빠른 작업 위젯
-                        QuickActionsWidget(provider: provider),
-                        const SizedBox(height: 20),
-                        
                         if (provider.state.selectedImages.isNotEmpty) ...[
                           _buildSettingsCard(provider),
                           const SizedBox(height: 20),
@@ -150,11 +146,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
             ),
-            floatingActionButton: FloatingActionMenu(
-            onSingleSelect: provider.pickSingleImage,
-            onMultiSelect: provider.pickMultipleImages,
-            onCamera: () => _showComingSoon('카메라 기능'),
-            onFolder: () => _showComingSoon('폴더 선택 기능'),
+            floatingActionButton: FloatingActionButton(
+              onPressed: provider.pickSingleImage,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              child: const Icon(Icons.add_photo_alternate),
             ),
           ),
         );
@@ -162,14 +157,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
   
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature은 곷 추가될 예정입니다'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+
 
   Widget _buildHeader() {
     return Container(
@@ -369,9 +357,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
             const SizedBox(height: 20),
             
-            // 프리셋 선택
-            _buildPresetSelector(provider),
-            const SizedBox(height: 20),
+            // 프리셋 선택 (임시 비활성화)
+            // _buildPresetSelector(provider),
+            // const SizedBox(height: 20),
             
             // 포맷 선택
             _buildFormatSelector(provider),
@@ -383,8 +371,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               
             const SizedBox(height: 20),
             
-            // 해상도 설정
-            _buildResolutionSettings(provider),
+            // 해상도 설정 (임시 비활성화)
+            // _buildResolutionSettings(provider),
           ],
         ),
       ),
