@@ -5,12 +5,12 @@ class AppConstants {
   static const String appTitle = 'SlimPic';
   static const String fontFamily = 'Inter';
   
-  // Ad IDs
-  static const String appId = 'ca-app-pub-7774988787541233~5816758210';
-  static const String bannerAdId = 'ca-app-pub-7774988787541233/1068161707';
-  static const String bottomBannerAdId = 'ca-app-pub-7774988787541233/5509969596';
-  static const String interstitialAdId = 'ca-app-pub-7774988787541233/1752340378';
-  static const String appOpenAdId = 'ca-app-pub-7774988787541233/1752340378';
+  // Ad IDs - 환경변수로 관리 권장
+  static const String appId = String.fromEnvironment('ADMOB_APP_ID', defaultValue: 'ca-app-pub-3940256099942544~3347511713');
+  static const String bannerAdId = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
+  static const String bottomBannerAdId = String.fromEnvironment('ADMOB_BOTTOM_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');
+  static const String interstitialAdId = String.fromEnvironment('ADMOB_INTERSTITIAL_ID', defaultValue: 'ca-app-pub-3940256099942544/1033173712');
+  static const String appOpenAdId = String.fromEnvironment('ADMOB_APP_OPEN_ID', defaultValue: 'ca-app-pub-3940256099942544/9257395921');
 
   // File paths
   static const String androidDownloadPath = '/storage/emulated/0/Download';

@@ -46,7 +46,43 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun isValidImageFile(filePath: String): Boolean {
+        val allowedExtensions = listOf("jpg", "jpeg", "png", "heic", "webp")
+        val file = File(filePath)
+        
+        if (!file.exists() || file.length() <= 0 || file.length() > 50 * 1024 * 1024) {
+            return false
+        }
+        
+        val extension = file.extension.lowercase()
+        if (!allowedExtensions.contains(extension)) {
+            return false
+        }
+        
+        // 파일 시그니처 검증
+        return validateFileSignature(file, extension)
+    }
+    
+    private fun validateFileSignature(file: File, extension: String): Boolean {
+        return try {
+            val bytes = file.readBytes()
+            when (extension) {
+                "jpg", "jpeg" -> bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
+                "png" -> bytes.size >= 8 && bytes.sliceArray(0..7).contentEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+                "webp" -> bytes.size >= 12 && bytes.sliceArray(0..3).contentEquals("RIFF".toByteArray()) && bytes.sliceArray(8..11).contentEquals("WEBP".toByteArray())
+                "heic" -> bytes.size >= 12 && bytes.sliceArray(4..11).contentEquals("ftypheic".toByteArray())
+                else -> false
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private fun addToGallery(filePath: String) {
+        if (!isValidImageFile(filePath)) {
+            throw SecurityException("Invalid or unsafe file: $filePath")
+        }
+        
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // Android 10+ MediaStore API 사용
@@ -96,16 +132,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun convertHeicToJpeg(inputPath: String, outputPath: String, quality: Int): Boolean {
+        if (!isValidImageFile(inputPath)) {
+            return false
+        }
+        
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val source = ImageDecoder.createSource(File(inputPath))
                 val bitmap = ImageDecoder.decodeBitmap(source)
                 
                 val outputFile = File(outputPath)
-                val outputStream = FileOutputStream(outputFile)
-                
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
-                outputStream.close()
+                FileOutputStream(outputFile).use { outputStream ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
+                }
                 bitmap.recycle()
                 
                 true

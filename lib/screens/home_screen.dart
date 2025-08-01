@@ -9,6 +9,13 @@ import '../models/compression_settings.dart';
 import '../core/di.dart';
 import '../services/ad_service.dart';
 import '../widgets/smart_compression_info.dart';
+import '../widgets/quick_actions_widget.dart';
+import '../widgets/image_comparison_widget.dart';
+import '../widgets/help_tooltip_widget.dart';
+import '../widgets/smart_suggestions_widget.dart';
+import '../widgets/floating_action_menu.dart';
+import '../widgets/keyboard_shortcuts_widget.dart';
+import '../services/tutorial_service.dart';
 import 'saved_images_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -68,9 +75,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           });
         }
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFAFAFC),
-          body: SafeArea(
+        return KeyboardShortcutsWidget(
+          onSingleSelect: provider.pickSingleImage,
+          onMultiSelect: provider.pickMultipleImages,
+          onCompress: provider.compressImages,
+          child: Scaffold(
+            backgroundColor: const Color(0xFFFAFAFC),
+            body: SafeArea(
             child: Column(
               children: [
                 // 상단 배너 광고
@@ -92,12 +103,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         _buildImageSelectorCard(provider),
                         const SizedBox(height: 20),
                         
+                        // 스마트 제안
+                        if (provider.state.selectedImages.isNotEmpty)
+                          SmartSuggestionsWidget(
+                            selectedImages: provider.state.selectedImages,
+                            onSuggestionApplied: provider.updateSettings,
+                          ),
+                        const SizedBox(height: 20),
+                        
+                        // 빠른 작업 위젯
+                        QuickActionsWidget(provider: provider),
+                        const SizedBox(height: 20),
+                        
                         if (provider.state.selectedImages.isNotEmpty) ...[
                           _buildSettingsCard(provider),
                           const SizedBox(height: 20),
                           const SmartCompressionInfo(),
                           const SizedBox(height: 20),
                           _buildCompressButton(provider),
+                          const SizedBox(height: 20),
+                          if (provider.state.compressedImage != null && provider.state.selectedImages.isNotEmpty)
+                            ImageComparisonWidget(
+                              originalImage: provider.state.selectedImages.first,
+                              compressedImage: provider.state.compressedImage!,
+                              originalSize: provider.originalSizeText,
+                              compressedSize: provider.compressedSizeText,
+                              savedPercent: provider.state.result?.savedPercent ?? 0,
+                            ),
                           const SizedBox(height: 20),
                           _buildResultCard(provider),
                         ],
@@ -117,9 +149,25 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
               ],
             ),
+            ),
+            floatingActionButton: FloatingActionMenu(
+            onSingleSelect: provider.pickSingleImage,
+            onMultiSelect: provider.pickMultipleImages,
+            onCamera: () => _showComingSoon('카메라 기능'),
+            onFolder: () => _showComingSoon('폴더 선택 기능'),
+            ),
           ),
         );
       },
+    );
+  }
+  
+  void _showComingSoon(String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$feature은 곷 추가될 예정입니다'),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -308,14 +356,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               children: [
                 Icon(Icons.tune, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
-                Text(
-                  '압축 설정',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                HelpTooltipWidget(
+                  message: '용도에 맞는 프리셋을 선택하거나 직접 설정을 조절할 수 있습니다.',
+                  child: Text(
+                    '압축 설정',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 20),
+            
+            // 프리셋 선택
+            _buildPresetSelector(provider),
             const SizedBox(height: 20),
             
             // 포맷 선택
@@ -325,6 +380,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             // 품질 조절
             if (provider.state.settings.outputFormat != 'png')
               _buildQualitySlider(provider),
+              
+            const SizedBox(height: 20),
+            
+            // 해상도 설정
+            _buildResolutionSettings(provider),
           ],
         ),
       ),

@@ -94,9 +94,12 @@ class ImageService {
               await _addToGallery(compressedFiles.last.path);
             }
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           // 개별 이미지 처리 실패 시 계속 진행
-          print('Failed to process image $i: $e');
+          if (kDebugMode) {
+            print('Failed to process image $i: $e');
+            print('StackTrace: $stackTrace');
+          }
         }
       }
 

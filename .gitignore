@@ -92,7 +92,7 @@ coverage/
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 
 # 🔐 보안 관련 파일 (절대 업로드 금지)
-key.properties
+android/key.properties
 *.jks
 *.keystore
 *.p12
@@ -102,6 +102,21 @@ key.properties
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 android/local.properties
+
+# 환경 변수 파일
+.env
+.env.local
+.env.production
+
+# 로그 파일
+*.log
+logs/
+
+# 임시 파일
+temp/
+tmp/
+*.tmp
+*.temp
 
 # 🏗️ 빌드 결과물
 *.apk

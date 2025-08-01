@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/di.dart';
 import 'core/constants.dart';
 import 'providers/app_provider.dart';
 import 'screens/home_screen.dart';
+import 'widgets/onboarding_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,11 +13,46 @@ void main() async {
   runApp(const SlimPicApp());
 }
 
-class SlimPicApp extends StatelessWidget {
+class SlimPicApp extends StatefulWidget {
   const SlimPicApp({super.key});
 
   @override
+  State<SlimPicApp> createState() => _SlimPicAppState();
+}
+
+class _SlimPicAppState extends State<SlimPicApp> {
+  bool _showOnboarding = true;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkOnboardingStatus();
+  }
+
+  Future<void> _checkOnboardingStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenOnboarding = prefs.getBool('onboarding_completed') ?? false;
+    setState(() {
+      _showOnboarding = !hasSeenOnboarding;
+      _isLoading = false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(
+              color: Color(AppConstants.primaryColorValue),
+            ),
+          ),
+        ),
+      );
+    }
+
     return ChangeNotifierProvider(
       create: (_) => AppProvider(),
       child: MaterialApp(
@@ -58,7 +95,11 @@ class SlimPicApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const HomeScreen(),
+        home: _showOnboarding
+            ? OnboardingWidget(
+                onComplete: () => setState(() => _showOnboarding = false),
+              )
+            : const HomeScreen(),
       ),
     );
   }

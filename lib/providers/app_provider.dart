@@ -7,6 +7,7 @@ import '../services/image_service.dart';
 import '../core/di.dart';
 import '../core/error_types.dart';
 import '../core/logger.dart';
+import '../services/preferences_service.dart';
 
 class AppProvider extends ChangeNotifier {
   AppState _state = const AppState();
@@ -14,9 +15,24 @@ class AppProvider extends ChangeNotifier {
 
   final ImageRepository _imageRepository = getIt<ImageRepository>();
   final AdService _adService = getIt<AdService>();
+  
+  AppProvider() {
+    _loadSavedSettings();
+  }
+  
+  Future<void> _loadSavedSettings() async {
+    try {
+      final savedSettings = await PreferencesService.loadSettings();
+      _state = _state.copyWith(settings: savedSettings);
+      notifyListeners();
+    } catch (e) {
+      AppLogger.error('Failed to load saved settings', e);
+    }
+  }
 
   void updateSettings(CompressionSettings settings) {
     _state = _state.copyWith(settings: settings);
+    PreferencesService.saveSettings(settings); // 설정 저장
     notifyListeners();
   }
 
