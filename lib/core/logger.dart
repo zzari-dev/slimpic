@@ -18,4 +18,8 @@ class AppLogger {
   static void debug(String message, [String? tag]) {
     developer.log(message, name: tag ?? 'SlimPic', level: 500);
   }
+
+  static void warning(String message, [String? tag]) {
+    developer.log(message, name: tag ?? 'SlimPic', level: 900);
+  }
 }

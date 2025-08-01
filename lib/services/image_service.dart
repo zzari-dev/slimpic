@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
@@ -15,6 +16,7 @@ class ImageService {
     CompressionSettings settings,
   ) async {
     final receivePort = ReceivePort();
+    final rootIsolateToken = RootIsolateToken.instance!;
     
     await Isolate.spawn(
       _compressInIsolate,
@@ -22,6 +24,7 @@ class ImageService {
         images: images,
         settings: settings,
         sendPort: receivePort.sendPort,
+        rootIsolateToken: rootIsolateToken,
       ),
     );
 
@@ -31,46 +34,54 @@ class ImageService {
 
   static void _compressInIsolate(_IsolateData data) async {
     try {
+      // Isolate에서 MethodChannel 사용을 위한 초기화
+      BackgroundIsolateBinaryMessenger.ensureInitialized(data.rootIsolateToken);
+      
       final compressedFiles = <File>[];
       int totalOriginalSize = 0;
       int totalCompressedSize = 0;
 
       for (int i = 0; i < data.images.length; i++) {
-        final originalFile = data.images[i];
-        final bytes = await originalFile.readAsBytes();
-        img.Image? image;
+        try {
+          final originalFile = data.images[i];
+          final bytes = await originalFile.readAsBytes();
+          img.Image? image;
 
-        // HEIC 처리
-        final fileName = originalFile.path.toLowerCase();
-        if (fileName.endsWith(AppStrings.heicExtension) || fileName.endsWith(AppStrings.heifExtension)) {
-          if (Platform.isAndroid) {
-            image = await _convertHeicToImage(originalFile, data.settings.quality);
+          // HEIC 처리
+          final fileName = originalFile.path.toLowerCase();
+          if (fileName.endsWith(AppStrings.heicExtension) || fileName.endsWith(AppStrings.heifExtension)) {
+            if (Platform.isAndroid) {
+              image = await _convertHeicToImage(originalFile, data.settings.quality);
+            } else {
+              continue; // HEIC는 Android에서만 지원
+            }
           } else {
-            continue; // HEIC는 Android에서만 지원
-          }
-        } else {
-          image = img.decodeImage(bytes);
-        }
-
-        if (image != null) {
-          // 해상도 조절
-          img.Image processedImage = image;
-          if (data.settings.targetWidth != null || data.settings.targetHeight != null) {
-            processedImage = _resizeImage(image, data.settings);
+            image = img.decodeImage(bytes);
           }
 
-          // 압축 및 저장
-          final compressedBytes = _encodeImage(processedImage, data.settings);
-          final compressedFile = await _saveCompressedImage(compressedBytes, i, data.settings.outputFormat);
-          
-          compressedFiles.add(compressedFile);
-          totalOriginalSize += bytes.length;
-          totalCompressedSize += compressedBytes.length;
+          if (image != null) {
+            // 해상도 조절
+            img.Image processedImage = image;
+            if (data.settings.targetWidth != null || data.settings.targetHeight != null) {
+              processedImage = _resizeImage(image, data.settings);
+            }
 
-          // 갤러리에 등록
-          if (Platform.isAndroid) {
-            await _addToGallery(compressedFile.path);
+            // 압축 및 저장
+            final compressedBytes = _encodeImage(processedImage, data.settings);
+            final compressedFile = await _saveCompressedImage(compressedBytes, i, data.settings.outputFormat);
+            
+            compressedFiles.add(compressedFile);
+            totalOriginalSize += bytes.length;
+            totalCompressedSize += compressedBytes.length;
+
+            // 갤러리에 등록
+            if (Platform.isAndroid) {
+              await _addToGallery(compressedFile.path);
+            }
           }
+        } catch (e) {
+          // 개별 이미지 처리 실패 시 계속 진행
+          print('Failed to process image $i: $e');
         }
       }
 
@@ -145,12 +156,18 @@ class ImageService {
   }
 
   static Future<File> _saveCompressedImage(List<int> bytes, int index, String format) async {
-    final downloadsDir = Directory(AppConstants.androidDownloadPath);
     final File compressedFile;
     
-    if (await downloadsDir.exists()) {
-      compressedFile = File('${downloadsDir.path}/${AppConstants.filePrefix}${DateTime.now().millisecondsSinceEpoch}_$index.$format');
+    if (Platform.isAndroid) {
+      // Android: Pictures/SlimPic 폴더에 저장
+      final appDir = await getExternalStorageDirectory();
+      final slimPicDir = Directory('${appDir!.path}/Pictures/SlimPic');
+      if (!await slimPicDir.exists()) {
+        await slimPicDir.create(recursive: true);
+      }
+      compressedFile = File('${slimPicDir.path}/${AppConstants.filePrefix}${DateTime.now().millisecondsSinceEpoch}_$index.$format');
     } else {
+      // 기타 플랫폼
       final appDir = await getExternalStorageDirectory();
       compressedFile = File('${appDir!.path}/${AppConstants.filePrefix}${DateTime.now().millisecondsSinceEpoch}_$index.$format');
     }
@@ -178,10 +195,12 @@ class _IsolateData {
   final List<File> images;
   final CompressionSettings settings;
   final SendPort sendPort;
+  final RootIsolateToken rootIsolateToken;
 
   _IsolateData({
     required this.images,
     required this.settings,
     required this.sendPort,
+    required this.rootIsolateToken,
   });
 }

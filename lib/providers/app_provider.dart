@@ -65,15 +65,36 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> compressImages() async {
-    if (_state.selectedImages.isEmpty) return;
+    if (_state.selectedImages.isEmpty) {
+      _showError('선택된 이미지가 없습니다');
+      notifyListeners();
+      return;
+    }
 
     _state = _state.copyWith(status: CompressionStatus.compressing);
     notifyListeners();
 
     try {
       AppLogger.info('Starting compression for ${_state.selectedImages.length} images');
+      
+      // 이미지 파일 존재 확인
+      final validImages = <File>[];
+      for (final image in _state.selectedImages) {
+        if (await image.exists()) {
+          validImages.add(image);
+        } else {
+          AppLogger.warning('Image file not found: ${image.path}');
+        }
+      }
+      
+      if (validImages.isEmpty) {
+        _showError('유효한 이미지 파일이 없습니다');
+        notifyListeners();
+        return;
+      }
+      
       final result = await _imageRepository.compressImages(
-        _state.selectedImages,
+        validImages,
         _state.settings,
       );
 
@@ -91,7 +112,7 @@ class AppProvider extends ChangeNotifier {
         AppLogger.info('Compression completed: ${result.savedPercent}% saved');
         _adService.showInterstitialAd();
       } else {
-        _showError('압축할 수 있는 이미지가 없습니다');
+        _showError('이미지 압축에 실패했습니다. 다른 이미지를 선택해주세요.');
       }
     } on CompressionException catch (e) {
       AppLogger.error('Compression error', e);
