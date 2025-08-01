@@ -60,23 +60,38 @@ class ImageService {
           }
 
           if (image != null) {
-            // 해상도 조절
-            img.Image processedImage = image;
-            if (data.settings.targetWidth != null || data.settings.targetHeight != null) {
-              processedImage = _resizeImage(image, data.settings);
-            }
-
-            // 압축 및 저장
-            final compressedBytes = _encodeImage(processedImage, data.settings);
-            final compressedFile = await _saveCompressedImage(compressedBytes, i, data.settings.outputFormat);
+            // 스마트 압축 결정
+            final shouldCompress = _shouldCompressImage(bytes, image, data.settings);
             
-            compressedFiles.add(compressedFile);
-            totalOriginalSize += bytes.length;
-            totalCompressedSize += compressedBytes.length;
+            if (!shouldCompress) {
+              // 압축하지 않고 원본 복사
+              final compressedFile = await _saveCompressedImage(bytes, i, _getOriginalFormat(fileName));
+              compressedFiles.add(compressedFile);
+              totalOriginalSize += bytes.length;
+              totalCompressedSize += bytes.length;
+            } else {
+              // 해상도 조절
+              img.Image processedImage = image;
+              if (data.settings.targetWidth != null || data.settings.targetHeight != null) {
+                processedImage = _resizeImage(image, data.settings);
+              }
+
+              // 압축 및 저장
+              final compressedBytes = _encodeImage(processedImage, data.settings);
+              
+              // 압축 후 용량이 더 커지면 원본 사용
+              final finalBytes = compressedBytes.length < bytes.length ? compressedBytes : bytes;
+              final finalFormat = compressedBytes.length < bytes.length ? data.settings.outputFormat : _getOriginalFormat(fileName);
+              
+              final compressedFile = await _saveCompressedImage(finalBytes, i, finalFormat);
+              compressedFiles.add(compressedFile);
+              totalOriginalSize += bytes.length;
+              totalCompressedSize += finalBytes.length;
+            }
 
             // 갤러리에 등록
             if (Platform.isAndroid) {
-              await _addToGallery(compressedFile.path);
+              await _addToGallery(compressedFiles.last.path);
             }
           }
         } catch (e) {
@@ -182,6 +197,35 @@ class ImageService {
     } catch (e) {
       // 갤러리 등록 실패 무시
     }
+  }
+
+  static bool _shouldCompressImage(List<int> bytes, img.Image image, CompressionSettings settings) {
+    // 10KB 이하의 작은 이미지는 압축하지 않음
+    if (bytes.length < 10 * 1024) return false;
+    
+    // 이미 작은 해상도는 압축하지 않음
+    if (image.width <= 800 && image.height <= 600) return false;
+    
+    // PNG를 JPEG로 변환할 때 투명도 확인
+    if (settings.outputFormat == 'jpg' && image.hasAlpha) {
+      // 투명 픽셀이 많으면 압축하지 않음
+      int transparentPixels = 0;
+      for (int y = 0; y < image.height; y++) {
+        for (int x = 0; x < image.width; x++) {
+          final pixel = image.getPixel(x, y);
+          if (pixel.a < 255) transparentPixels++;
+        }
+      }
+      if (transparentPixels > (image.width * image.height * 0.1)) return false;
+    }
+    
+    return true;
+  }
+  
+  static String _getOriginalFormat(String fileName) {
+    if (fileName.endsWith('.png')) return 'png';
+    if (fileName.endsWith('.webp')) return 'webp';
+    return 'jpg';
   }
 
   static String formatFileSize(int bytes) {

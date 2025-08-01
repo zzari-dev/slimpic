@@ -1,4 +1,4 @@
-# Flutter wrapper
+# Flutter 최적화 규칙
 -keep class io.flutter.app.** { *; }
 -keep class io.flutter.plugin.**  { *; }
 -keep class io.flutter.util.**  { *; }
@@ -10,14 +10,13 @@
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn com.google.android.gms.ads.**
 
-# Share Plus
--keep class dev.fluttercommunity.plus.share.** { *; }
--dontwarn dev.fluttercommunity.plus.share.**
+# Image processing
+-keep class com.bumptech.glide.** { *; }
+-dontwarn com.bumptech.glide.**
 
-# Image Picker
--keep class io.flutter.plugins.imagepicker.** { *; }
--dontwarn io.flutter.plugins.imagepicker.**
-
-# Play Core
--dontwarn com.google.android.play.core.**
--keep class com.google.android.play.core.** { *; }
+# 기본 최적화
+-optimizationpasses 5
+-dontusemixedcaseclassnames
+-dontskipnonpubliclibraryclasses
+-dontpreverify
+-verbose

@@ -8,6 +8,7 @@ import '../providers/app_provider.dart';
 import '../models/compression_settings.dart';
 import '../core/di.dart';
 import '../services/ad_service.dart';
+import '../widgets/smart_compression_info.dart';
 import 'saved_images_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -93,6 +94,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         
                         if (provider.state.selectedImages.isNotEmpty) ...[
                           _buildSettingsCard(provider),
+                          const SizedBox(height: 20),
+                          const SmartCompressionInfo(),
                           const SizedBox(height: 20),
                           _buildCompressButton(provider),
                           const SizedBox(height: 20),
@@ -511,28 +514,75 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade50,
+                  color: provider.state.result!.savedPercent > 0 ? Colors.green.shade50 : Colors.blue.shade50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.green.shade200),
+                  border: Border.all(
+                    color: provider.state.result!.savedPercent > 0 ? Colors.green.shade200 : Colors.blue.shade200
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                child: Column(
                   children: [
-                    Column(
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        Text('원본', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
-                        const SizedBox(height: 4),
-                        Text(provider.originalSizeText, style: TextStyle(color: Colors.grey.shade600)),
+                        Column(
+                          children: [
+                            Text('원본', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                            const SizedBox(height: 4),
+                            Text(provider.originalSizeText, style: TextStyle(color: Colors.grey.shade600)),
+                          ],
+                        ),
+                        Icon(
+                          provider.state.result!.savedPercent > 0 ? Icons.arrow_forward : Icons.smart_toy,
+                          color: provider.state.result!.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
+                        ),
+                        Column(
+                          children: [
+                            Text(
+                              provider.state.result!.savedPercent > 0 ? '압축됨' : '최적화됨',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: provider.state.result!.savedPercent > 0 ? Colors.green.shade700 : Colors.blue.shade700
+                              )
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              provider.compressedSizeText,
+                              style: TextStyle(
+                                color: provider.state.result!.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
+                              )
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    Icon(Icons.arrow_forward, color: Colors.green.shade600),
-                    Column(
-                      children: [
-                        Text('압축됨', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green.shade700)),
-                        const SizedBox(height: 4),
-                        Text(provider.compressedSizeText, style: TextStyle(color: Colors.green.shade600)),
-                      ],
-                    ),
+                    if (provider.state.result!.savedPercent == 0) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '이미 최적화된 이미지입니다',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.blue.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -604,16 +654,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _showSuccessSnackBar(String message) {
+    final provider = context.read<AppProvider>();
+    final isOptimized = provider.state.result?.savedPercent == 0;
+    
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle, color: Colors.white, size: 20),
+            Icon(
+              isOptimized ? Icons.smart_toy : Icons.check_circle,
+              color: Colors.white,
+              size: 20
+            ),
             const SizedBox(width: 8),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                isOptimized ? '스마트 최적화 완료! 원본이 이미 최적 상태입니다' : message
+              )
+            ),
           ],
         ),
-        backgroundColor: Colors.green.shade600,
+        backgroundColor: isOptimized ? Colors.blue.shade600 : Colors.green.shade600,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         action: SnackBarAction(
