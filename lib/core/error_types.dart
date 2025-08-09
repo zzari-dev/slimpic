@@ -10,15 +10,3 @@ class ImagePickerException extends AppException {
 class CompressionException extends AppException {
   const CompressionException(super.message);
 }
-
-class FileSystemException extends AppException {
-  const FileSystemException(super.message);
-}
-
-class HeicConversionException extends AppException {
-  const HeicConversionException(super.message);
-}
-
-class UnsupportedFormatException extends AppException {
-  const UnsupportedFormatException(super.message);
-}

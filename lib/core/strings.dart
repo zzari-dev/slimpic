@@ -1,7 +1,7 @@
 class AppStrings {
   // App info
   static const String appName = 'SlimPic';
-  static const String appSubtitle = '이미지를 스마트하게 압축하세요';
+  static const String appSubtitle = '이미지 압축';
 
   // Main screen
   static const String imageSelection = '이미지 선택';
@@ -64,6 +64,23 @@ class AppStrings {
   static const String heifExtension = '.heif';
   static const String jpgExtension = 'jpg';
   static const String pngExtension = 'png';
+  static const String webpExtension = 'webp';
+  static const String bmpExtension = 'bmp';
+  static const String tiffExtension = 'tiff';
+  static const String gifExtension = 'gif';
+  
+  // 지원되는 파일 형식 목록
+  static const List<String> supportedFormats = [
+    'jpg', 'jpeg', 'jpe', 'jfif',
+    'png',
+    'webp',
+    'heic', 'heif',
+    'bmp', 'dib',
+    'tiff', 'tif',
+    'gif',
+    'ico',
+    'raw', 'cr2', 'nef', 'arw', 'dng'
+  ];
 
   // Tooltips
   static const String shareTooltip = '공유';

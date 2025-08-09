@@ -56,70 +56,94 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Stack(
-                  children: [
-                    // 압축된 이미지 (배경)
-                    Positioned.fill(
-                      child: Image.file(
-                        widget.compressedImage,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    // 원본 이미지 (슬라이더로 제어)
-                    Positioned.fill(
-                      child: ClipRect(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: _sliderValue,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Stack(
+                      children: [
+                        // 압축된 이미지 (배경)
+                        Positioned.fill(
                           child: Image.file(
-                            widget.originalImage,
+                            widget.compressedImage,
                             fit: BoxFit.cover,
                           ),
                         ),
-                      ),
-                    ),
-                    // 구분선
-                    Positioned(
-                      left: MediaQuery.of(context).size.width * _sliderValue - 1,
-                      top: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 2,
-                        color: Colors.white,
-                      ),
-                    ),
-                    // 라벨
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
+                        // 원본 이미지 (슬라이더로 제어)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: constraints.maxWidth * _sliderValue,
+                          child: ClipRect(
+                            child: Image.file(
+                              widget.originalImage,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.centerLeft,
+                            ),
+                          ),
                         ),
-                        child: Text(
-                          '원본',
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        // 구분선
+                        Positioned(
+                          left: constraints.maxWidth * _sliderValue - 1,
+                          top: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 2,
+                            color: Colors.white,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(vertical: 80),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 4,
+                                  ),
+                                ],
+                              ),
+                              width: 20,
+                              child: Icon(
+                                Icons.drag_indicator,
+                                color: Colors.grey.shade600,
+                                size: 16,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(4),
+                        // 라벨
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '원본',
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                            ),
+                          ),
                         ),
-                        child: Text(
-                          '압축됨',
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '압축됨',
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

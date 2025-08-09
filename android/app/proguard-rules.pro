@@ -24,6 +24,14 @@
     <fields>;
 }
 
+# Play Core 관련 (누락된 클래스 처리)
+-dontwarn com.google.android.play.core.**
+-keep class com.google.android.play.core.** { *; }
+
+# Flutter 엔진 관련
+-keep class io.flutter.embedding.engine.** { *; }
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**
+
 # 크래시 방지
 -keepattributes *Annotation*
 -keepattributes SourceFile,LineNumberTable

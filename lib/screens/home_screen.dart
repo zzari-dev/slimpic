@@ -1,21 +1,17 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:image_picker/image_picker.dart';
-import '../providers/app_provider.dart';
+
+import '../providers/image_selection_provider.dart';
+import '../providers/compression_provider.dart';
+import '../providers/settings_provider.dart';
 import '../models/compression_settings.dart';
+
 import '../core/di.dart';
 import '../services/ad_service.dart';
-import '../widgets/smart_compression_info.dart';
-// import '../widgets/quick_actions_widget.dart'; // 제거됨
 import '../widgets/image_comparison_widget.dart';
-import '../widgets/help_tooltip_widget.dart';
-import '../widgets/smart_suggestions_widget.dart';
-// import '../widgets/floating_action_menu.dart'; // 제거됨
 import '../widgets/keyboard_shortcuts_widget.dart';
-import '../services/tutorial_service.dart';
+import '../services/analytics_service.dart';
 import 'saved_images_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,6 +25,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   final AdService _adService = getIt<AdService>();
+  final TextEditingController _widthController = TextEditingController();
+  final TextEditingController _heightController = TextEditingController();
 
   @override
   void initState() {
@@ -42,7 +40,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
     _animationController.forward();
     
-    // 앱 열기 광고 표시
     Future.delayed(const Duration(seconds: 1), () {
       _adService.showAppOpenAd();
     });
@@ -51,113 +48,85 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     _animationController.dispose();
+    _widthController.dispose();
+    _heightController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AppProvider>(
-      builder: (context, provider, child) {
-        // 에러 처리
-        if (provider.state.status == CompressionStatus.error) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _showErrorSnackBar(provider.state.errorMessage ?? '알 수 없는 오류');
-            provider.clearError();
-          });
-        }
-
-        // 성공 처리
-        if (provider.state.status == CompressionStatus.completed && provider.state.result != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _showSuccessSnackBar(
-              '${provider.state.result!.compressedFiles.length}개 압축 완료! ${provider.state.result!.savedPercent}% 용량 절약',
-            );
-          });
-        }
-
-        return KeyboardShortcutsWidget(
-          onSingleSelect: provider.pickSingleImage,
-          onMultiSelect: provider.pickMultipleImages,
-          onCompress: provider.compressImages,
-          child: Scaffold(
-            backgroundColor: const Color(0xFFFAFAFC),
-            body: SafeArea(
-            child: Column(
-              children: [
-                // 상단 배너 광고
-                if (_adService.bannerAd != null)
-                  Container(
-                    width: _adService.bannerAd!.size.width.toDouble(),
-                    height: _adService.bannerAd!.size.height.toDouble(),
-                    child: AdWidget(ad: _adService.bannerAd!),
-                  ),
-                
-                // 헤더
-                _buildHeader(),
-                
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        _buildImageSelectorCard(provider),
-                        const SizedBox(height: 20),
-                        
-                        // 스마트 제안
-                        if (provider.state.selectedImages.isNotEmpty)
-                          SmartSuggestionsWidget(
-                            selectedImages: provider.state.selectedImages,
-                            onSuggestionApplied: provider.updateSettings,
-                          ),
-                        const SizedBox(height: 20),
-                        
-                        if (provider.state.selectedImages.isNotEmpty) ...[
-                          _buildSettingsCard(provider),
-                          const SizedBox(height: 20),
-                          const SmartCompressionInfo(),
-                          const SizedBox(height: 20),
-                          _buildCompressButton(provider),
-                          const SizedBox(height: 20),
-                          if (provider.state.compressedImage != null && provider.state.selectedImages.isNotEmpty)
-                            ImageComparisonWidget(
-                              originalImage: provider.state.selectedImages.first,
-                              compressedImage: provider.state.compressedImage!,
-                              originalSize: provider.originalSizeText,
-                              compressedSize: provider.compressedSizeText,
-                              savedPercent: provider.state.result?.savedPercent ?? 0,
-                            ),
-                          const SizedBox(height: 20),
-                          _buildResultCard(provider),
-                        ],
-                        
-                        const SizedBox(height: 100),
-                      ],
-                    ),
+    return KeyboardShortcutsWidget(
+      onSingleSelect: () => context.read<ImageSelectionProvider>().pickSingleImage(),
+      onMultipleSelect: () => context.read<ImageSelectionProvider>().pickMultipleImages(),
+      onCompress: _handleCompress,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFAFAFC),
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (_adService.bannerAd != null)
+                Container(
+                  width: _adService.bannerAd!.size.width.toDouble(),
+                  height: _adService.bannerAd!.size.height.toDouble(),
+                  child: AdWidget(ad: _adService.bannerAd!),
+                ),
+              
+              _buildHeader(),
+              _buildInfoCard(),
+              
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      _buildImageSelectorCard(),
+                      const SizedBox(height: 20),
+                      
+                      Consumer<ImageSelectionProvider>(
+                        builder: (context, imageProvider, child) {
+                          if (imageProvider.state.hasImages) {
+                            return Column(
+                              children: [
+                                _buildSettingsCard(),
+                                const SizedBox(height: 16),
+                                _buildReadyCard(),
+                                const SizedBox(height: 20),
+                                _buildCompressButton(),
+                                const SizedBox(height: 20),
+                                Consumer<CompressionProvider>(
+                                  builder: (context, compressionProvider, child) {
+                                    if (compressionProvider.state.hasResult) {
+                                      return _buildResultSection(imageProvider, compressionProvider);
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ],
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
+                      
+                      const SizedBox(height: 100),
+                    ],
                   ),
                 ),
-                
-                // 하단 배너 광고
-                if (_adService.bottomBannerAd != null)
-                  Container(
-                    width: _adService.bottomBannerAd!.size.width.toDouble(),
-                    height: _adService.bottomBannerAd!.size.height.toDouble(),
-                    child: AdWidget(ad: _adService.bottomBannerAd!),
-                  ),
-              ],
-            ),
-            ),
-            floatingActionButton: FloatingActionButton(
-              onPressed: provider.pickSingleImage,
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: const Icon(Icons.add_photo_alternate),
-            ),
+              ),
+              
+              if (_adService.bottomBannerAd != null)
+                Container(
+                  width: _adService.bottomBannerAd!.size.width.toDouble(),
+                  height: _adService.bottomBannerAd!.size.height.toDouble(),
+                  child: AdWidget(ad: _adService.bottomBannerAd!),
+                ),
+            ],
           ),
-        );
-      },
+        ),
+        floatingActionButton: _buildFAB(),
+      ),
     );
   }
-  
-
 
   Widget _buildHeader() {
     return Container(
@@ -170,8 +139,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
                   colors: [Color(0xFF8B5CF6), Color(0xFFA855F7), Color(0xFFEC4899)],
                 ),
                 borderRadius: BorderRadius.circular(20),
@@ -190,14 +157,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SlimPic',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-                Text(
-                  '이미지를 스마트하게 압축하세요',
+                  '이미지 압축',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Colors.grey.shade600,
                   ),
@@ -205,13 +165,47 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
             const Spacer(),
-            IconButton(
-              onPressed: () => _showSavedImages(),
-              icon: Icon(Icons.folder_outlined, color: Colors.grey.shade700),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+            Consumer<CompressionProvider>(
+              builder: (context, compressionProvider, child) {
+                final savedCount = compressionProvider.savedImages.length;
+                return Stack(
+                  children: [
+                    IconButton(
+                      onPressed: _showSavedImages,
+                      icon: Icon(Icons.folder_outlined, color: Colors.grey.shade700),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    if (savedCount > 0)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 20,
+                            minHeight: 20,
+                          ),
+                          child: Text(
+                            savedCount > 99 ? '99+' : savedCount.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -219,207 +213,256 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildImageSelectorCard(AppProvider provider) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.photo_library, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  '이미지 선택',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: provider.pickSingleImage,
-                    icon: const Icon(Icons.photo, size: 20),
-                    label: const Text('단일 선택'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: provider.pickMultipleImages,
-                    icon: const Icon(Icons.photo_library, size: 20),
-                    label: const Text('다중 선택'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (provider.state.selectedImages.isNotEmpty) ...[
-              const SizedBox(height: 16),
+  Widget _buildInfoCard() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.purple.shade50, Colors.blue.shade50],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.purple.shade100),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                  ),
+                  color: Colors.purple.shade100,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Icon(Icons.info_outline, color: Colors.purple.shade700, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '이미지 압축 안내',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.purple.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '• 이미지 크기를 줄여서 DCIM/SlimPic 폴더에 저장\n'
+            '• HEIC, RAW → JPEG 변환으로 호환성 향상\n'
+            '• 원본보다 크기가 작아질 때까지 자동 조정\n'
+            '• 갤러리에서 압축된 이미지 즉시 확인 가능',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade700,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImageSelectorCard() {
+    return Consumer<ImageSelectionProvider>(
+      builder: (context, provider, child) {
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '선택됨: ${provider.originalSizeText}',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 80,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: provider.state.selectedImages.length,
-                        itemBuilder: (context, index) {
-                          final image = provider.state.selectedImages[index];
-                          return Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => _showImagePreview(image),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.file(
-                                  image,
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                    Icon(Icons.photo_library, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      '이미지 선택',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsCard(AppProvider provider) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.tune, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 8),
-                HelpTooltipWidget(
-                  message: '용도에 맞는 프리셋을 선택하거나 직접 설정을 조절할 수 있습니다.',
-                  child: Text(
-                    '압축 설정',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: provider.state.isLoading ? null : () {
+                          context.read<CompressionProvider>().reset();
+                          provider.pickSingleImage();
+                        },
+                        icon: const Icon(Icons.photo, size: 20),
+                        label: const Text('단일 선택'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: provider.state.isLoading ? null : () {
+                          context.read<CompressionProvider>().reset();
+                          provider.pickMultipleImages();
+                        },
+                        icon: const Icon(Icons.photo_library, size: 20),
+                        label: const Text('다중 선택 (5개)'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                if (provider.state.hasImages) ...[
+                  const SizedBox(height: 16),
+                  _buildSelectedImagesInfo(provider),
+                ],
+                if (provider.state.hasError) ...[
+                  const SizedBox(height: 16),
+                  _buildErrorCard(provider.state.errorMessage!),
+                ],
               ],
             ),
-            const SizedBox(height: 20),
-            
-            // 프리셋 선택 (임시 비활성화)
-            // _buildPresetSelector(provider),
-            // const SizedBox(height: 20),
-            
-            // 포맷 선택
-            _buildFormatSelector(provider),
-            const SizedBox(height: 20),
-            
-            // 품질 조절
-            if (provider.state.settings.outputFormat != 'png')
-              _buildQualitySlider(provider),
-              
-            const SizedBox(height: 20),
-            
-            // 해상도 설정 (임시 비활성화)
-            // _buildResolutionSettings(provider),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildFormatSelector(AppProvider provider) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '출력 형식',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-            color: Colors.grey.shade700,
-          ),
+  Widget _buildSelectedImagesInfo(ImageSelectionProvider provider) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
         ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.check_circle,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '선택됨: ${provider.state.selectedImages.length}개 (${provider.totalSizeText})',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: provider.state.settings.outputFormat,
-              isExpanded: true,
-              items: const [
-                DropdownMenuItem(value: 'jpg', child: Text('JPEG (작은 용량)')),
-                DropdownMenuItem(value: 'png', child: Text('PNG (투명 지원)')),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  provider.updateSettings(
-                    provider.state.settings.copyWith(outputFormat: value),
-                  );
-                }
+          const SizedBox(height: 12),
+          if (provider.state.selectedImageInfo != null) ...[
+            _buildImageInfoGrid(provider.state.selectedImageInfo!),
+            const SizedBox(height: 12),
+          ],
+          SizedBox(
+            height: 80,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: provider.state.selectedImages.length,
+              itemBuilder: (context, index) {
+                final image = provider.state.selectedImages[index];
+                final isSelected = provider.state.selectedImageIndex == index;
+                return GestureDetector(
+                  onTap: () => provider.selectImageAtIndex(index),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: isSelected ? Border.all(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
+                      ) : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.file(
+                        image,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                );
               },
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildQualitySlider(AppProvider provider) {
+  Widget _buildSettingsCard() {
+    return Consumer<SettingsProvider>(
+      builder: (context, provider, child) {
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: provider.toggleAdvancedMode,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.tune, size: 16, color: Colors.purple.shade600),
+                        const SizedBox(width: 8),
+                        Text(
+                          '고급 설정',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          provider.isAdvancedMode ? Icons.expand_less : Icons.expand_more,
+                          color: Colors.grey.shade600,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (provider.isAdvancedMode) ...[
+                  const SizedBox(height: 16),
+                  _buildQualitySlider(provider),
+                  const SizedBox(height: 20),
+                  _buildResolutionSettings(provider),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildQualitySlider(SettingsProvider provider) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -440,7 +483,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '${provider.state.settings.quality}%',
+                '${provider.quality}%',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
@@ -450,94 +493,196 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ],
         ),
         const SizedBox(height: 12),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 6,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
-          ),
-          child: Slider(
-            value: provider.state.settings.quality.toDouble(),
-            min: 10,
-            max: 100,
-            divisions: 9,
-            onChanged: (value) {
-              provider.updateSettings(
-                provider.state.settings.copyWith(quality: value.round()),
-              );
-            },
+        Slider(
+          value: provider.quality.toDouble(),
+          min: 10,
+          max: 100,
+          divisions: 9,
+          onChanged: (value) => provider.updateQuality(value.round()),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResolutionSettings(SettingsProvider provider) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '해상도 조절',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade700,
           ),
         ),
+        const SizedBox(height: 12),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('작게', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-            Text('크게', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            Expanded(
+              child: TextField(
+                controller: _widthController,
+                decoration: const InputDecoration(
+                  labelText: '너비',
+                  hintText: '예: 1920',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+                onChanged: (value) {
+                  final width = value.isEmpty ? null : int.tryParse(value);
+                  provider.updateTargetWidth(width);
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text('×'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _heightController,
+                decoration: const InputDecoration(
+                  labelText: '높이',
+                  hintText: '예: 1080',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+                onChanged: (value) {
+                  final height = value.isEmpty ? null : int.tryParse(value);
+                  provider.updateTargetHeight(height);
+                },
+              ),
+            ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildCompressButton(AppProvider provider) {
-    final isCompressing = provider.state.status == CompressionStatus.compressing;
-    final isEmpty = provider.state.selectedImages.isEmpty;
-    
+  Widget _buildReadyCard() {
     return Container(
-      width: double.infinity,
-      height: 64,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: isEmpty || isCompressing ? null : const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF8B5CF6), Color(0xFFA855F7), Color(0xFFEC4899)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isEmpty || isCompressing ? null : [
-          BoxShadow(
-            color: const Color(0xFF8B5CF6).withOpacity(0.4),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+        color: Colors.green.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.green.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.check_circle_outline, size: 20, color: Colors.green.shade700),
+              const SizedBox(width: 8),
+              Text(
+                '압축 준비 완료',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.green.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '• 압축된 이미지는 DCIM/SlimPic 폴더에 저장됩니다\n'
+            '• 원본보다 크기가 작아질 때까지 자동 조정됩니다\n'
+            '• 이미지 품질과 크기가 최적화됩니다',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.green.shade700,
+              height: 1.4,
+            ),
           ),
         ],
-      ),
-      child: FilledButton(
-        onPressed: isEmpty || isCompressing ? null : provider.compressImages,
-        style: FilledButton.styleFrom(
-          backgroundColor: isEmpty || isCompressing ? Colors.grey.shade300 : Colors.transparent,
-          foregroundColor: Colors.white,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        ),
-        child: isCompressing
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Text('압축 중...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                ],
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.auto_awesome, size: 28),
-                  const SizedBox(width: 12),
-                  const Text('이미지 압축 시작', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                ],
-              ),
       ),
     );
   }
 
-  Widget _buildResultCard(AppProvider provider) {
+  Widget _buildCompressButton() {
+    return Consumer2<ImageSelectionProvider, CompressionProvider>(
+      builder: (context, imageProvider, compressionProvider, child) {
+        final isCompressing = compressionProvider.state.isCompressing;
+        final isEmpty = !imageProvider.state.hasImages;
+        
+        return Container(
+          width: double.infinity,
+          height: 64,
+          decoration: BoxDecoration(
+            gradient: isEmpty || isCompressing ? null : const LinearGradient(
+              colors: [Color(0xFF8B5CF6), Color(0xFFA855F7), Color(0xFFEC4899)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: isEmpty || isCompressing ? null : [
+              BoxShadow(
+                color: const Color(0xFF8B5CF6).withOpacity(0.4),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: FilledButton(
+            onPressed: isEmpty || isCompressing ? null : _handleCompress,
+            style: FilledButton.styleFrom(
+              backgroundColor: isEmpty || isCompressing ? Colors.grey.shade300 : Colors.transparent,
+              foregroundColor: Colors.white,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            ),
+            child: isCompressing
+                ? const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 16),
+                      Text('압축 중...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    ],
+                  )
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.auto_awesome, size: 28),
+                      SizedBox(width: 12),
+                      Text('이미지 압축 시작', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildResultSection(ImageSelectionProvider imageProvider, CompressionProvider compressionProvider) {
+    if (compressionProvider.state.result!.compressedFiles.isNotEmpty) {
+      if (imageProvider.state.selectedImages.length == 1) {
+        return Column(
+          children: [
+            ImageComparisonWidget(
+              originalImage: imageProvider.state.selectedImages.first,
+              compressedImage: compressionProvider.state.result!.compressedFiles.first,
+              originalSize: imageProvider.totalSizeText,
+              compressedSize: compressionProvider.compressedSizeText,
+              savedPercent: compressionProvider.state.result!.savedPercent,
+            ),
+            const SizedBox(height: 16),
+            _buildSingleImageDetailCard(imageProvider, compressionProvider),
+          ],
+        );
+      } else {
+        return _buildMultipleResultCard(imageProvider, compressionProvider);
+      }
+    }
+    return _buildResultCard(compressionProvider);
+  }
+
+  Widget _buildResultCard(CompressionProvider provider) {
+    final result = provider.state.result!;
+    
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -562,84 +707,92 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: provider.state.result!.savedPercent > 0 ? Colors.green.shade50 : Colors.blue.shade50,
+                  color: result.savedPercent > 0 ? Colors.green.shade50 : Colors.blue.shade50,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: provider.state.result!.savedPercent > 0 ? Colors.green.shade200 : Colors.blue.shade200
+                    color: result.savedPercent > 0 ? Colors.green.shade200 : Colors.blue.shade200
                   ),
                 ),
-                child: Column(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    Column(
                       children: [
-                        Column(
-                          children: [
-                            Text('원본', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
-                            const SizedBox(height: 4),
-                            Text(provider.originalSizeText, style: TextStyle(color: Colors.grey.shade600)),
-                          ],
-                        ),
-                        Icon(
-                          provider.state.result!.savedPercent > 0 ? Icons.arrow_forward : Icons.smart_toy,
-                          color: provider.state.result!.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
-                        ),
-                        Column(
-                          children: [
-                            Text(
-                              provider.state.result!.savedPercent > 0 ? '압축됨' : '최적화됨',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: provider.state.result!.savedPercent > 0 ? Colors.green.shade700 : Colors.blue.shade700
-                              )
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              provider.compressedSizeText,
-                              style: TextStyle(
-                                color: provider.state.result!.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
-                              )
-                            ),
-                          ],
+                        Text('원본', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                        const SizedBox(height: 4),
+                        Consumer<ImageSelectionProvider>(
+                          builder: (context, imageProvider, child) {
+                            return Text(imageProvider.totalSizeText, style: TextStyle(color: Colors.grey.shade600));
+                          },
                         ),
                       ],
                     ),
-                    if (provider.state.result!.savedPercent == 0) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade100,
-                          borderRadius: BorderRadius.circular(8),
+                    Icon(
+                      result.savedPercent > 0 ? Icons.arrow_forward : Icons.smart_toy,
+                      color: result.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          result.savedPercent > 0 ? '압축됨' : '최적화됨',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: result.savedPercent > 0 ? Colors.green.shade700 : Colors.blue.shade700
+                          )
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                '이미 최적화된 이미지입니다',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.blue.shade700,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 4),
+                        Text(
+                          provider.compressedSizeText,
+                          style: TextStyle(
+                            color: result.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600
+                          )
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ],
                 ),
               ),
+              
+              
+              // 이미지 정보 비교
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 16),
+              Consumer<ImageSelectionProvider>(
+                builder: (context, imageProvider, child) {
+                  print('DEBUG: selectedImageInfo = ${imageProvider.state.selectedImageInfo}');
+                  print('DEBUG: compressedImageInfo = ${result.compressedImageInfo}');
+                  
+                  if (imageProvider.state.selectedImageInfo != null && result.compressedImageInfo != null) {
+                    return _buildDetailedImageInfo(
+                      imageProvider.state.selectedImageInfo!,
+                      result.compressedImageInfo!
+                    );
+                  } else if (imageProvider.state.selectedImageInfo != null) {
+                    // 압축된 이미지 정보가 없으면 원본 정보만 표시
+                    return _buildOriginalImageInfo(imageProvider.state.selectedImageInfo!);
+                  }
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.orange.shade200),
+                    ),
+                    child: Text(
+                      '이미지 정보를 불러오는 중...',
+                      style: TextStyle(color: Colors.orange.shade700),
+                    ),
+                  );
+                },
+              ),
+              
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => _shareImage(provider.state.compressedImage!),
+                      onPressed: () => provider.shareCompressedImage(),
                       icon: const Icon(Icons.share),
                       label: const Text('공유'),
                     ),
@@ -661,93 +814,673 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _showSavedImages() {
-    final provider = context.read<AppProvider>();
+  Widget _buildErrorCard(String message) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.red.shade200),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+            ),
+          ),
+          IconButton(
+            onPressed: () => context.read<ImageSelectionProvider>().clearError(),
+            icon: Icon(Icons.close, color: Colors.red.shade700, size: 16),
+            constraints: const BoxConstraints(),
+            padding: EdgeInsets.zero,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFAB() {
+    return _adService.bottomBannerAd != null
+        ? Padding(
+            padding: EdgeInsets.only(
+              bottom: _adService.bottomBannerAd!.size.height.toDouble() + 16,
+            ),
+            child: FloatingActionButton(
+              onPressed: () {
+                context.read<CompressionProvider>().reset();
+                context.read<ImageSelectionProvider>().pickSingleImage();
+              },
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              child: const Icon(Icons.add_photo_alternate),
+            ),
+          )
+        : FloatingActionButton(
+            onPressed: () {
+              context.read<CompressionProvider>().reset();
+              context.read<ImageSelectionProvider>().pickSingleImage();
+            },
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            child: const Icon(Icons.add_photo_alternate),
+          );
+  }
+
+  void _handleCompress() {
+    final imageProvider = context.read<ImageSelectionProvider>();
+    final settingsProvider = context.read<SettingsProvider>();
+    final compressionProvider = context.read<CompressionProvider>();
+    
+    if (imageProvider.state.hasImages) {
+      compressionProvider.compressImages(
+        imageProvider.state.selectedImages,
+        settingsProvider.compressionSettings,
+      );
+    }
+  }
+
+  Widget _buildImageInfoGrid(ImageMetadata imageInfo) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _buildInfoItem('해상도', '${imageInfo.width} × ${imageInfo.height}'),
+              const SizedBox(width: 16),
+              _buildInfoItem('형식', imageInfo.format),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _buildInfoItem('메가픽셀', '${imageInfo.megapixels}MP'),
+              const SizedBox(width: 16),
+              _buildInfoItem('파일크기', _formatFileSize(imageInfo.fileSize)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoItem(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.grey.shade600,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  
+
+
+  Widget _buildMultipleImageInfo(ImageSelectionProvider provider) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '선택된 이미지 ${provider.state.selectedImages.length}개',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '총 크기: ${provider.totalSizeText}',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Widget _buildMultipleResultCard(ImageSelectionProvider imageProvider, CompressionProvider compressionProvider) {
+    final result = compressionProvider.state.result!;
+    
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.done_all, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  '다중 이미지 압축 완료',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            
+            // 전체 통계
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: result.savedPercent > 0 ? Colors.green.shade50 : Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: result.savedPercent > 0 ? Colors.green.shade200 : Colors.blue.shade200
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('전체 이미지', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                          Text('${imageProvider.state.selectedImages.length}개', style: TextStyle(color: Colors.grey.shade600)),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('원본 크기', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                          Text(imageProvider.totalSizeText, style: TextStyle(color: Colors.grey.shade600)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('압축된 크기', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green.shade700)),
+                          Text(compressionProvider.compressedSizeText, style: TextStyle(color: Colors.green.shade600)),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: result.savedPercent > 0 ? Colors.green.shade600 : Colors.blue.shade600,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          result.savedPercent > 0 ? '-${result.savedPercent}%' : '최적화됨',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 16),
+            
+            // 압축된 이미지 목록
+            Text(
+              '압축된 이미지',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 80,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: result.compressedFiles.length,
+                itemBuilder: (context, index) {
+                  final compressedFile = result.compressedFiles[index];
+                  return Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.file(
+                        compressedFile,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => compressionProvider.shareCompressedImage(),
+                    icon: const Icon(Icons.share),
+                    label: const Text('공유'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _showSavedImages,
+                    icon: const Icon(Icons.folder),
+                    label: const Text('저장됨'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailedImageInfo(ImageMetadata original, ImageMetadata compressed) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                '상세 이미지 정보',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.blue.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          
+          // 원본 이미지 정보
+          _buildImageDetailSection('원본 이미지', original, Colors.blue.shade600),
+          const SizedBox(height: 12),
+          
+          // 압축된 이미지 정보
+          _buildImageDetailSection('압축된 이미지', compressed, Colors.green.shade600),
+          
+          const SizedBox(height: 12),
+          
+          // 압축 요약 정보
+          _buildCompressionSummary(original, compressed),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildImageDetailSection(String title, ImageMetadata imageInfo, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                title.contains('원본') ? Icons.image : Icons.compress,
+                color: color,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          
+          // 주요 정보 (해상도, 형식, 크기)
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.7),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.photo_size_select_actual, size: 14, color: color),
+                    const SizedBox(width: 6),
+                    Text(
+                      '해상도: ${imageInfo.width} × ${imageInfo.height}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(Icons.image_outlined, size: 14, color: color),
+                    const SizedBox(width: 6),
+                    Text(
+                      '형식: ${imageInfo.format}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(Icons.storage, size: 14, color: color),
+                    const SizedBox(width: 6),
+                    Text(
+                      _formatFileSize(imageInfo.fileSize),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          
+          const SizedBox(height: 8),
+          
+          // 추가 정보
+          Row(
+            children: [
+              Expanded(
+                child: _buildDetailItem('메가픽셀', '${imageInfo.megapixels}MP'),
+              ),
+              Expanded(
+                child: _buildDetailItem('비율', imageInfo.aspectRatio.toStringAsFixed(2)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildDetailItem(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: Colors.grey.shade600,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+  
+  Widget _buildCompressionSummary(ImageMetadata original, ImageMetadata compressed) {
+    final resolutionChanged = original.width != compressed.width || original.height != compressed.height;
+    final formatChanged = original.format != compressed.format;
+    final sizeReduction = ((original.fileSize - compressed.fileSize) / original.fileSize * 100).round();
+    
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.purple.shade50, Colors.green.shade50],
+        ),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.purple.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.analytics, color: Colors.purple.shade700, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                '압축 요약',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.purple.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          
+          if (resolutionChanged)
+            _buildSummaryItem(
+              Icons.photo_size_select_actual,
+              '해상도 변경',
+              '${original.width}×${original.height} → ${compressed.width}×${compressed.height}',
+              Colors.blue.shade600,
+            ),
+          
+          if (formatChanged)
+            _buildSummaryItem(
+              Icons.transform,
+              '형식 변환',
+              '${original.format} → ${compressed.format}',
+              Colors.orange.shade600,
+            ),
+          
+          _buildSummaryItem(
+            Icons.compress,
+            '크기 절약',
+            '${_formatFileSize(original.fileSize)} → ${_formatFileSize(compressed.fileSize)} (-$sizeReduction%)',
+            Colors.green.shade600,
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildSummaryItem(IconData icon, String title, String description, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSingleImageDetailCard(ImageSelectionProvider imageProvider, CompressionProvider compressionProvider) {
+    final result = compressionProvider.state.result!;
+    
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  '상세 이미지 정보',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.blue.shade700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            
+            if (imageProvider.state.selectedImageInfo != null && result.compressedImageInfo != null) 
+              _buildDetailedImageInfo(
+                imageProvider.state.selectedImageInfo!,
+                result.compressedImageInfo!
+              )
+            else if (imageProvider.state.selectedImageInfo != null)
+              _buildOriginalImageInfo(imageProvider.state.selectedImageInfo!)
+            else
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Text(
+                  '이미지 정보를 불러오는 중...',
+                  style: TextStyle(color: Colors.orange.shade700),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOriginalImageInfo(ImageMetadata original) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                '원본 이미지 정보',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.blue.shade700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildImageDetailSection('원본 이미지', original, Colors.blue.shade600),
+        ],
+      ),
+    );
+  }
+
+  void _showSavedImages() async {
+    AnalyticsService.logSavedImagesViewed();
+    
+    // 저장된 이미지 목록 새로고침
+    final compressionProvider = context.read<CompressionProvider>();
+    await compressionProvider.refreshSavedImages();
+    
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => SavedImagesScreen(savedImages: provider.state.savedImages),
-      ),
-    );
-  }
-
-  void _showImagePreview(File image) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            Center(
-              child: InteractiveViewer(
-                child: Image.file(image),
-              ),
-            ),
-            Positioned(
-              top: 40,
-              right: 20,
-              child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: Colors.white, size: 30),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _shareImage(File image) async {
-    await Share.shareXFiles([XFile(image.path)]);
-  }
-
-  void _showSuccessSnackBar(String message) {
-    final provider = context.read<AppProvider>();
-    final isOptimized = provider.state.result?.savedPercent == 0;
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isOptimized ? Icons.smart_toy : Icons.check_circle,
-              color: Colors.white,
-              size: 20
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isOptimized ? '스마트 최적화 완료! 원본이 이미 최적 상태입니다' : message
-              )
-            ),
-          ],
-        ),
-        backgroundColor: isOptimized ? Colors.blue.shade600 : Colors.green.shade600,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        action: SnackBarAction(
-          label: '보기',
-          textColor: Colors.white,
-          onPressed: _showSavedImages,
-        ),
-      ),
-    );
-  }
-
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error, color: Colors.white, size: 20),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: Colors.red.shade600,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      MaterialPageRoute(builder: (context) => const SavedImagesScreen()),
     );
   }
 }

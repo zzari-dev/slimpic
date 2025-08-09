@@ -3,14 +3,14 @@ import 'package:flutter/services.dart';
 
 class KeyboardShortcutsWidget extends StatefulWidget {
   final VoidCallback onSingleSelect;
-  final VoidCallback onMultiSelect;
+  final VoidCallback onMultipleSelect;
   final VoidCallback onCompress;
   final Widget child;
 
   const KeyboardShortcutsWidget({
     super.key,
     required this.onSingleSelect,
-    required this.onMultiSelect,
+    required this.onMultipleSelect,
     required this.onCompress,
     required this.child,
   });
@@ -59,7 +59,7 @@ class _KeyboardShortcutsWidgetState extends State<KeyboardShortcutsWidget> {
       if (event.logicalKey == LogicalKeyboardKey.keyO && 
           HardwareKeyboard.instance.isControlPressed &&
           HardwareKeyboard.instance.isShiftPressed) {
-        widget.onMultiSelect();
+        widget.onMultipleSelect();
         return KeyEventResult.handled;
       }
       

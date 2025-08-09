@@ -55,4 +55,11 @@ class AppConstants {
   static const double smallFontSize = 12.0;
   static const FontWeight semiBoldWeight = FontWeight.w600;
   static const FontWeight boldWeight = FontWeight.w700;
+
+  // Image processing limits
+  static const int maxImageDimension = 8192;
+  static const int maxFileSizeBytes = 50 * 1024 * 1024;
+  static const int minCompressionThreshold = 10 * 1024;
+  static const double transparencyThreshold = 0.1;
+  static const int maxMultipleImageCount = 10;
 }

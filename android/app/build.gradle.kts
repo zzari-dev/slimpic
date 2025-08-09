@@ -6,6 +6,8 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // Google Services plugin for Firebase
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -37,13 +39,21 @@ android {
                 val keystoreProperties = Properties()
                 try {
                     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+                    val storeFileValue = keystoreProperties["storeFile"] as String
+                    
+                    // 환경변수가 설정되지 않은 경우 체크
+                    if (storeFileValue.contains("\${KEYSTORE_FILE}")) {
+                        println("Warning: Environment variables not set. Using debug signing.")
+                        return@create
+                    }
+                    
                     keyAlias = keystoreProperties["keyAlias"] as String
                     keyPassword = keystoreProperties["keyPassword"] as String
-                    storeFile = file(keystoreProperties["storeFile"] as String)
+                    storeFile = file(storeFileValue)
                     storePassword = keystoreProperties["storePassword"] as String
                 } catch (e: Exception) {
-                    println("Error loading keystore properties: ${e.message}")
-                    throw e
+                    println("Error loading keystore properties: ${e.message}. Using debug signing.")
+                    return@create
                 }
             } else {
                 println("Warning: key.properties file not found. Using debug signing.")
@@ -53,7 +63,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // 키스토어가 제대로 설정된 경우만 release signing 사용
+            val releaseSigningConfig = signingConfigs.findByName("release")
+            if (releaseSigningConfig?.storeFile?.exists() == true) {
+                signingConfig = releaseSigningConfig
+            } else {
+                println("Using debug signing for release build")
+                signingConfig = signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

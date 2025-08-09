@@ -64,6 +64,10 @@ class WindowClassRegistrar {
   static WindowClassRegistrar* GetInstance() {
     if (!instance_) {
       instance_ = new WindowClassRegistrar();
+      if (!instance_) {
+        // Memory allocation failed
+        return nullptr;
+      }
     }
     return instance_;
   }
@@ -125,8 +129,15 @@ bool Win32Window::Create(const std::wstring& title,
                          const Size& size) {
   Destroy();
 
-  const wchar_t* window_class =
-      WindowClassRegistrar::GetInstance()->GetWindowClass();
+  auto* registrar = WindowClassRegistrar::GetInstance();
+  if (!registrar) {
+    return false;
+  }
+  
+  const wchar_t* window_class = registrar->GetWindowClass();
+  if (!window_class) {
+    return false;
+  }
 
   const POINT target_point = {static_cast<LONG>(origin.x),
                               static_cast<LONG>(origin.y)};
@@ -144,6 +155,7 @@ bool Win32Window::Create(const std::wstring& title,
     return false;
   }
 
+  window_handle_ = window;
   UpdateTheme(window);
 
   return OnCreate();

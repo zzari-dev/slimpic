@@ -2,42 +2,54 @@ import 'dart:io';
 
 class CompressionSettings {
   final int quality;
-  final String outputFormat;
   final int? targetWidth;
   final int? targetHeight;
   final bool maintainAspectRatio;
-  final bool removeExif;
-  final bool removeGps;
 
   const CompressionSettings({
     this.quality = 80,
-    this.outputFormat = 'jpg',
     this.targetWidth,
     this.targetHeight,
     this.maintainAspectRatio = true,
-    this.removeExif = true,
-    this.removeGps = true,
   });
 
   CompressionSettings copyWith({
     int? quality,
-    String? outputFormat,
     int? targetWidth,
     int? targetHeight,
     bool? maintainAspectRatio,
-    bool? removeExif,
-    bool? removeGps,
   }) {
     return CompressionSettings(
       quality: quality ?? this.quality,
-      outputFormat: outputFormat ?? this.outputFormat,
       targetWidth: targetWidth ?? this.targetWidth,
       targetHeight: targetHeight ?? this.targetHeight,
       maintainAspectRatio: maintainAspectRatio ?? this.maintainAspectRatio,
-      removeExif: removeExif ?? this.removeExif,
-      removeGps: removeGps ?? this.removeGps,
     );
   }
+}
+
+class ImageMetadata {
+  final int width;
+  final int height;
+  final String format;
+  final int fileSize;
+  final String fileName;
+  final String filePath;
+  final DateTime? dateModified;
+  final double aspectRatio;
+  final String megapixels;
+
+  const ImageMetadata({
+    required this.width,
+    required this.height,
+    required this.format,
+    required this.fileSize,
+    required this.fileName,
+    required this.filePath,
+    this.dateModified,
+    required this.aspectRatio,
+    required this.megapixels,
+  });
 }
 
 class CompressionResult {
@@ -45,12 +57,16 @@ class CompressionResult {
   final int originalSize;
   final int compressedSize;
   final int savedPercent;
+  final String? errorMessage;
+  final ImageMetadata? compressedImageInfo;
 
   const CompressionResult({
     required this.compressedFiles,
     required this.originalSize,
     required this.compressedSize,
     required this.savedPercent,
+    this.errorMessage,
+    this.compressedImageInfo,
   });
 }
 
@@ -64,6 +80,7 @@ class AppState {
   final CompressionStatus status;
   final String? errorMessage;
   final CompressionResult? result;
+  final ImageMetadata? selectedImageInfo;
 
   const AppState({
     this.selectedImages = const [],
@@ -73,6 +90,7 @@ class AppState {
     this.status = CompressionStatus.idle,
     this.errorMessage,
     this.result,
+    this.selectedImageInfo,
   });
 
   AppState copyWith({
@@ -83,6 +101,7 @@ class AppState {
     CompressionStatus? status,
     String? errorMessage,
     CompressionResult? result,
+    ImageMetadata? selectedImageInfo,
   }) {
     return AppState(
       selectedImages: selectedImages ?? this.selectedImages,
@@ -92,6 +111,7 @@ class AppState {
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
       result: result ?? this.result,
+      selectedImageInfo: selectedImageInfo ?? this.selectedImageInfo,
     );
   }
 }
