@@ -2,7 +2,7 @@ name: slimpic
 description: "SlimPic - 이미지 압축 앱"
 publish_to: 'none'
 
-version: 1.0.0+8
+version: 1.0.0+7
 
 environment:
   sdk: ^3.8.1
@@ -28,8 +28,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.13.1
-  mockito: ^5.4.4
-  build_runner: ^2.4.9
 
 
 flutter:
