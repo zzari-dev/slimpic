@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../core/app_localizations.dart';
 
 class ImageComparisonWidget extends StatefulWidget {
   final File originalImage;
@@ -37,7 +38,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                 Icon(Icons.compare_arrows, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
-                  '이미지 비교',
+                  AppLocalizations.of(context)!.imageComparison,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -121,7 +122,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '원본',
+                              AppLocalizations.of(context)!.original,
                               style: const TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
@@ -136,7 +137,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '압축됨',
+                              AppLocalizations.of(context)!.compressed,
                               style: const TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
@@ -179,7 +180,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                   Column(
                     children: [
                       Text(
-                        '원본',
+                        AppLocalizations.of(context)!.original,
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade600,
@@ -203,7 +204,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                   Column(
                     children: [
                       Text(
-                        '압축됨',
+                        AppLocalizations.of(context)!.compressed,
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey.shade600,
@@ -228,7 +229,7 @@ class _ImageComparisonWidgetState extends State<ImageComparisonWidget> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      widget.savedPercent > 0 ? '-${widget.savedPercent}%' : '최적화됨',
+                      widget.savedPercent > 0 ? '-${widget.savedPercent}%' : AppLocalizations.of(context)!.optimized,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,

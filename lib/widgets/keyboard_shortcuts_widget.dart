@@ -3,14 +3,14 @@ import 'package:flutter/services.dart';
 
 class KeyboardShortcutsWidget extends StatefulWidget {
   final VoidCallback onSingleSelect;
-  final VoidCallback onMultipleSelect;
+  // final VoidCallback onMultipleSelect; // 다중 선택 기능 비활성화
   final VoidCallback onCompress;
   final Widget child;
 
   const KeyboardShortcutsWidget({
     super.key,
     required this.onSingleSelect,
-    required this.onMultipleSelect,
+    // required this.onMultipleSelect, // 다중 선택 기능 비활성화
     required this.onCompress,
     required this.child,
   });
@@ -55,13 +55,13 @@ class _KeyboardShortcutsWidgetState extends State<KeyboardShortcutsWidget> {
         return KeyEventResult.handled;
       }
       
-      // Ctrl+Shift+O: 다중 선택
-      if (event.logicalKey == LogicalKeyboardKey.keyO && 
-          HardwareKeyboard.instance.isControlPressed &&
-          HardwareKeyboard.instance.isShiftPressed) {
-        widget.onMultipleSelect();
-        return KeyEventResult.handled;
-      }
+      // Ctrl+Shift+O: 다중 선택 (비활성화)
+      // if (event.logicalKey == LogicalKeyboardKey.keyO && 
+      //     HardwareKeyboard.instance.isControlPressed &&
+      //     HardwareKeyboard.instance.isShiftPressed) {
+      //   widget.onMultipleSelect();
+      //   return KeyEventResult.handled;
+      // }
       
       // Ctrl+Enter: 압축 시작
       if (event.logicalKey == LogicalKeyboardKey.enter && 
@@ -89,8 +89,8 @@ class _KeyboardShortcutsWidgetState extends State<KeyboardShortcutsWidget> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: const [
-            _ShortcutItem(shortcut: 'Ctrl + O', description: '단일 이미지 선택'),
-            _ShortcutItem(shortcut: 'Ctrl + Shift + O', description: '다중 이미지 선택'),
+            _ShortcutItem(shortcut: 'Ctrl + O', description: '이미지 선택'),
+            // _ShortcutItem(shortcut: 'Ctrl + Shift + O', description: '다중 이미지 선택'), // 다중 선택 비활성화
             _ShortcutItem(shortcut: 'Ctrl + Enter', description: '압축 시작'),
             _ShortcutItem(shortcut: 'F1', description: '도움말 보기'),
           ],

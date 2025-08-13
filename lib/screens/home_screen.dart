@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../core/app_localizations.dart';
 
 import '../providers/image_selection_provider.dart';
 import '../providers/compression_provider.dart';
@@ -57,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return KeyboardShortcutsWidget(
       onSingleSelect: () => context.read<ImageSelectionProvider>().pickSingleImage(),
-      onMultipleSelect: () => context.read<ImageSelectionProvider>().pickMultipleImages(),
+      // onMultipleSelect: () => context.read<ImageSelectionProvider>().pickMultipleImages(), // 다중 선택 기능 비활성화
       onCompress: _handleCompress,
       child: Scaffold(
         backgroundColor: const Color(0xFFFAFAFC),
@@ -157,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '이미지 압축',
+                  AppLocalizations.of(context)!.imageCompression,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Colors.grey.shade600,
                   ),
@@ -227,33 +228,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.purple.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.info_outline, color: Colors.purple.shade700, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '이미지 압축 안내',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.purple.shade700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
-            '• 이미지 크기를 줄여서 DCIM/SlimPic 폴더에 저장\n'
-            '• HEIC, RAW → JPEG 변환으로 호환성 향상\n'
-            '• 원본보다 크기가 작아질 때까지 자동 조정\n'
-            '• 갤러리에서 압축된 이미지 즉시 확인 가능',
+            AppLocalizations.of(context)!.compressionInfo,
             style: TextStyle(
               fontSize: 12,
               color: Colors.grey.shade700,
@@ -279,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Icon(Icons.photo_library, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 8),
                     Text(
-                      '이미지 선택',
+                      AppLocalizations.of(context)!.selectImage,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -287,39 +264,56 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: provider.state.isLoading ? null : () {
-                          context.read<CompressionProvider>().reset();
-                          provider.pickSingleImage();
-                        },
-                        icon: const Icon(Icons.photo, size: 20),
-                        label: const Text('단일 선택'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
+                // 단일 선택만 활성화
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: provider.state.isLoading ? null : () {
+                      context.read<CompressionProvider>().reset();
+                      provider.pickSingleImage();
+                    },
+                    icon: const Icon(Icons.photo, size: 20),
+                    label: Text(AppLocalizations.of(context)!.selectImage),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: provider.state.isLoading ? null : () {
-                          context.read<CompressionProvider>().reset();
-                          provider.pickMultipleImages();
-                        },
-                        icon: const Icon(Icons.photo_library, size: 20),
-                        label: const Text('다중 선택 (5개)'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
+                // 다중 선택 기능 주석처리
+                // Row(
+                //   children: [
+                //     Expanded(
+                //       child: OutlinedButton.icon(
+                //         onPressed: provider.state.isLoading ? null : () {
+                //           context.read<CompressionProvider>().reset();
+                //           provider.pickSingleImage();
+                //         },
+                //         icon: const Icon(Icons.photo, size: 20),
+                //         label: const Text('단일 선택'),
+                //         style: OutlinedButton.styleFrom(
+                //           padding: const EdgeInsets.symmetric(vertical: 16),
+                //           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                //         ),
+                //       ),
+                //     ),
+                //     const SizedBox(width: 12),
+                //     Expanded(
+                //       child: FilledButton.icon(
+                //         onPressed: provider.state.isLoading ? null : () {
+                //           context.read<CompressionProvider>().reset();
+                //           provider.pickMultipleImages();
+                //         },
+                //         icon: const Icon(Icons.photo_library, size: 20),
+                //         label: const Text('다중 선택 (5개)'),
+                //         style: FilledButton.styleFrom(
+                //           padding: const EdgeInsets.symmetric(vertical: 16),
+                //           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                //         ),
+                //       ),
+                //     ),
+                //   ],
+                // ),
                 if (provider.state.hasImages) ...[
                   const SizedBox(height: 16),
                   _buildSelectedImagesInfo(provider),
@@ -358,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               const SizedBox(width: 8),
               Text(
-                '선택됨: ${provider.state.selectedImages.length}개 (${provider.totalSizeText})',
+                '${AppLocalizations.of(context)!.selected}: ${provider.state.selectedImages.length}${AppLocalizations.of(context)!.images} (${provider.totalSizeText})',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -432,7 +426,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         Icon(Icons.tune, size: 16, color: Colors.purple.shade600),
                         const SizedBox(width: 8),
                         Text(
-                          '고급 설정',
+                          AppLocalizations.of(context)!.advancedSettings,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -470,7 +464,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '압축 품질',
+              AppLocalizations.of(context)!.compressionQuality,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w500,
                 color: Colors.grey.shade700,
@@ -509,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '해상도 조절',
+          AppLocalizations.of(context)!.resolutionAdjust,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w500,
             color: Colors.grey.shade700,
@@ -521,10 +515,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             Expanded(
               child: TextField(
                 controller: _widthController,
-                decoration: const InputDecoration(
-                  labelText: '너비',
-                  hintText: '예: 1920',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.width,
+                  hintText: 'e.g: 1920',
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
                 onChanged: (value) {
@@ -539,10 +533,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             Expanded(
               child: TextField(
                 controller: _heightController,
-                decoration: const InputDecoration(
-                  labelText: '높이',
-                  hintText: '예: 1080',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.height,
+                  hintText: 'e.g: 1080',
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
                 onChanged: (value) {
@@ -573,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Icon(Icons.check_circle_outline, size: 20, color: Colors.green.shade700),
               const SizedBox(width: 8),
               Text(
-                '압축 준비 완료',
+                AppLocalizations.of(context)!.compressionReady,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Colors.green.shade700,
@@ -583,9 +577,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 8),
           Text(
-            '• 압축된 이미지는 DCIM/SlimPic 폴더에 저장됩니다\n'
-            '• 원본보다 크기가 작아질 때까지 자동 조정됩니다\n'
-            '• 이미지 품질과 크기가 최적화됩니다',
+            AppLocalizations.of(context)!.readyInfo,
             style: TextStyle(
               fontSize: 12,
               color: Colors.green.shade700,
@@ -628,10 +620,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             child: isCompressing
-                ? const Row(
+                ? Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
@@ -639,16 +631,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
                       ),
-                      SizedBox(width: 16),
-                      Text('압축 중...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 16),
+                      Text(AppLocalizations.of(context)!.compressing, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     ],
                   )
-                : const Row(
+                : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.auto_awesome, size: 28),
-                      SizedBox(width: 12),
-                      Text('이미지 압축 시작', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      const Icon(Icons.auto_awesome, size: 28),
+                      const SizedBox(width: 12),
+                      Text(AppLocalizations.of(context)!.startCompression, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     ],
                   ),
           ),
@@ -694,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Icon(Icons.compare, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
-                  '결과 미리보기',
+                  AppLocalizations.of(context)!.resultPreview,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -718,7 +710,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   children: [
                     Column(
                       children: [
-                        Text('원본', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                        Text(AppLocalizations.of(context)!.original, style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
                         const SizedBox(height: 4),
                         Consumer<ImageSelectionProvider>(
                           builder: (context, imageProvider, child) {
@@ -734,7 +726,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Column(
                       children: [
                         Text(
-                          result.savedPercent > 0 ? '압축됨' : '최적화됨',
+                          result.savedPercent > 0 ? AppLocalizations.of(context)!.compressed : AppLocalizations.of(context)!.optimized,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: result.savedPercent > 0 ? Colors.green.shade700 : Colors.blue.shade700
@@ -780,7 +772,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       border: Border.all(color: Colors.orange.shade200),
                     ),
                     child: Text(
-                      '이미지 정보를 불러오는 중...',
+                      AppLocalizations.of(context)!.loadingImageInfo,
                       style: TextStyle(color: Colors.orange.shade700),
                     ),
                   );
@@ -794,7 +786,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     child: OutlinedButton.icon(
                       onPressed: () => provider.shareCompressedImage(),
                       icon: const Icon(Icons.share),
-                      label: const Text('공유'),
+                      label: Text(AppLocalizations.of(context)!.share),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -802,7 +794,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     child: ElevatedButton.icon(
                       onPressed: _showSavedImages,
                       icon: const Icon(Icons.folder),
-                      label: const Text('저장됨'),
+                      label: Text(AppLocalizations.of(context)!.saved),
                     ),
                   ),
                 ],
@@ -893,17 +885,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         children: [
           Row(
             children: [
-              _buildInfoItem('해상도', '${imageInfo.width} × ${imageInfo.height}'),
+              _buildInfoItem(AppLocalizations.of(context)!.resolution, '${imageInfo.width} × ${imageInfo.height}'),
               const SizedBox(width: 16),
-              _buildInfoItem('형식', imageInfo.format),
+              _buildInfoItem(AppLocalizations.of(context)!.format, imageInfo.format),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              _buildInfoItem('메가픽셀', '${imageInfo.megapixels}MP'),
+              _buildInfoItem(AppLocalizations.of(context)!.megapixels, '${imageInfo.megapixels}MP'),
               const SizedBox(width: 16),
-              _buildInfoItem('파일크기', _formatFileSize(imageInfo.fileSize)),
+              _buildInfoItem(AppLocalizations.of(context)!.fileSize, _formatFileSize(imageInfo.fileSize)),
             ],
           ),
         ],
@@ -955,7 +947,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '선택된 이미지 ${provider.state.selectedImages.length}개',
+            '${AppLocalizations.of(context)!.selectedImages} ${provider.state.selectedImages.length}${AppLocalizations.of(context)!.images}',
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -963,7 +955,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 8),
           Text(
-            '총 크기: ${provider.totalSizeText}',
+            '${AppLocalizations.of(context)!.totalSize}: ${provider.totalSizeText}',
             style: TextStyle(
               fontSize: 12,
               color: Colors.grey.shade600,
@@ -994,7 +986,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Icon(Icons.done_all, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
-                  '다중 이미지 압축 완료',
+                  AppLocalizations.of(context)!.multipleCompressionComplete,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -1021,14 +1013,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('전체 이미지', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
-                          Text('${imageProvider.state.selectedImages.length}개', style: TextStyle(color: Colors.grey.shade600)),
+                          Text(AppLocalizations.of(context)!.totalImages, style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                          Text('${imageProvider.state.selectedImages.length}${AppLocalizations.of(context)!.images}', style: TextStyle(color: Colors.grey.shade600)),
                         ],
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('원본 크기', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+                          Text(AppLocalizations.of(context)!.originalSize, style: TextStyle(fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
                           Text(imageProvider.totalSizeText, style: TextStyle(color: Colors.grey.shade600)),
                         ],
                       ),
@@ -1041,7 +1033,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('압축된 크기', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green.shade700)),
+                          Text(AppLocalizations.of(context)!.compressedSize, style: TextStyle(fontWeight: FontWeight.w600, color: Colors.green.shade700)),
                           Text(compressionProvider.compressedSizeText, style: TextStyle(color: Colors.green.shade600)),
                         ],
                       ),
@@ -1052,7 +1044,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          result.savedPercent > 0 ? '-${result.savedPercent}%' : '최적화됨',
+                          result.savedPercent > 0 ? '-${result.savedPercent}%' : AppLocalizations.of(context)!.optimized,
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -1069,7 +1061,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             
             // 압축된 이미지 목록
             Text(
-              '압축된 이미지',
+              AppLocalizations.of(context)!.compressedImages,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -1105,7 +1097,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   child: OutlinedButton.icon(
                     onPressed: () => compressionProvider.shareCompressedImage(),
                     icon: const Icon(Icons.share),
-                    label: const Text('공유'),
+                    label: Text(AppLocalizations.of(context)!.share),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1113,7 +1105,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   child: ElevatedButton.icon(
                     onPressed: _showSavedImages,
                     icon: const Icon(Icons.folder),
-                    label: const Text('저장됨'),
+                    label: Text(AppLocalizations.of(context)!.saved),
                   ),
                 ),
               ],
@@ -1140,7 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
               const SizedBox(width: 8),
               Text(
-                '상세 이미지 정보',
+                AppLocalizations.of(context)!.detailedImageInfo,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1152,11 +1144,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           const SizedBox(height: 16),
           
           // 원본 이미지 정보
-          _buildImageDetailSection('원본 이미지', original, Colors.blue.shade600),
+          _buildImageDetailSection(AppLocalizations.of(context)!.originalImage, original, Colors.blue.shade600),
           const SizedBox(height: 12),
           
           // 압축된 이미지 정보
-          _buildImageDetailSection('압축된 이미지', compressed, Colors.green.shade600),
+          _buildImageDetailSection(AppLocalizations.of(context)!.compressedImage, compressed, Colors.green.shade600),
           
           const SizedBox(height: 12),
           
@@ -1181,7 +1173,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           Row(
             children: [
               Icon(
-                title.contains('원본') ? Icons.image : Icons.compress,
+                title.contains(AppLocalizations.of(context)!.originalImage) ? Icons.image : Icons.compress,
                 color: color,
                 size: 16,
               ),
@@ -1212,7 +1204,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Icon(Icons.photo_size_select_actual, size: 14, color: color),
                     const SizedBox(width: 6),
                     Text(
-                      '해상도: ${imageInfo.width} × ${imageInfo.height}',
+                      '${AppLocalizations.of(context)!.resolution}: ${imageInfo.width} × ${imageInfo.height}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1227,7 +1219,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Icon(Icons.image_outlined, size: 14, color: color),
                     const SizedBox(width: 6),
                     Text(
-                      '형식: ${imageInfo.format}',
+                      '${AppLocalizations.of(context)!.format}: ${imageInfo.format}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1257,10 +1249,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           Row(
             children: [
               Expanded(
-                child: _buildDetailItem('메가픽셀', '${imageInfo.megapixels}MP'),
+                child: _buildDetailItem(AppLocalizations.of(context)!.megapixels, '${imageInfo.megapixels}MP'),
               ),
               Expanded(
-                child: _buildDetailItem('비율', imageInfo.aspectRatio.toStringAsFixed(2)),
+                child: _buildDetailItem(AppLocalizations.of(context)!.ratio, imageInfo.aspectRatio.toStringAsFixed(2)),
               ),
             ],
           ),
@@ -1316,7 +1308,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Icon(Icons.analytics, color: Colors.purple.shade700, size: 16),
               const SizedBox(width: 6),
               Text(
-                '압축 요약',
+                AppLocalizations.of(context)!.compressionSummary,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1330,7 +1322,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           if (resolutionChanged)
             _buildSummaryItem(
               Icons.photo_size_select_actual,
-              '해상도 변경',
+              AppLocalizations.of(context)!.resolutionChanged,
               '${original.width}×${original.height} → ${compressed.width}×${compressed.height}',
               Colors.blue.shade600,
             ),
@@ -1338,14 +1330,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           if (formatChanged)
             _buildSummaryItem(
               Icons.transform,
-              '형식 변환',
+              AppLocalizations.of(context)!.formatConversion,
               '${original.format} → ${compressed.format}',
               Colors.orange.shade600,
             ),
           
           _buildSummaryItem(
             Icons.compress,
-            '크기 절약',
+            AppLocalizations.of(context)!.sizeSaved,
             '${_formatFileSize(original.fileSize)} → ${_formatFileSize(compressed.fileSize)} (-$sizeReduction%)',
             Colors.green.shade600,
           ),
@@ -1402,7 +1394,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  '상세 이미지 정보',
+                  AppLocalizations.of(context)!.detailedImageInfo,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -1429,7 +1421,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: Text(
-                  '이미지 정보를 불러오는 중...',
+                  AppLocalizations.of(context)!.loadingImageInfo,
                   style: TextStyle(color: Colors.orange.shade700),
                 ),
               ),
@@ -1455,7 +1447,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
               const SizedBox(width: 8),
               Text(
-                '원본 이미지 정보',
+                AppLocalizations.of(context)!.originalImageInfo,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1465,7 +1457,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          _buildImageDetailSection('원본 이미지', original, Colors.blue.shade600),
+          _buildImageDetailSection(AppLocalizations.of(context)!.originalImage, original, Colors.blue.shade600),
         ],
       ),
     );

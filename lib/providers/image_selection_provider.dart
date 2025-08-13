@@ -53,42 +53,43 @@ class ImageSelectionProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> pickMultipleImages() async {
-    _setState(_state.copyWith(isLoading: true, errorMessage: null));
-    
-    try {
-      final List<XFile> images = await _picker.pickMultiImage();
-      if (images.isNotEmpty) {
-        if (images.length > 5) {
-          throw const CompressionException('최대 5개의 이미지만 선택할 수 있습니다.');
-        }
-        
-        final files = images.map((xFile) => File(xFile.path)).toList();
-        final imageInfo = await _analyzeImage(files.first);
-        
-        _setState(ImageSelectionState(
-          selectedImages: files,
-          selectedImageInfo: imageInfo,
-          selectedImageIndex: 0,
-          isLoading: false,
-        ));
-        
-        AnalyticsService.logImageSelected('gallery_multiple');
-      } else {
-        _setState(_state.copyWith(isLoading: false));
-      }
-    } on AppException catch (e) {
-      _setState(_state.copyWith(
-        isLoading: false,
-        errorMessage: e.message,
-      ));
-    } catch (e) {
-      _setState(_state.copyWith(
-        isLoading: false,
-        errorMessage: '이미지를 선택할 수 없습니다. 다시 시도해주세요.',
-      ));
-    }
-  }
+  // 다중 선택 기능 비활성화
+  // Future<void> pickMultipleImages() async {
+  //   _setState(_state.copyWith(isLoading: true, errorMessage: null));
+  //   
+  //   try {
+  //     final List<XFile> images = await _picker.pickMultiImage();
+  //     if (images.isNotEmpty) {
+  //       if (images.length > 5) {
+  //         throw const CompressionException('최대 5개의 이미지만 선택할 수 있습니다.');
+  //       }
+  //       
+  //       final files = images.map((xFile) => File(xFile.path)).toList();
+  //       final imageInfo = await _analyzeImage(files.first);
+  //       
+  //       _setState(ImageSelectionState(
+  //         selectedImages: files,
+  //         selectedImageInfo: imageInfo,
+  //         selectedImageIndex: 0,
+  //         isLoading: false,
+  //       ));
+  //       
+  //       AnalyticsService.logImageSelected('gallery_multiple');
+  //     } else {
+  //       _setState(_state.copyWith(isLoading: false));
+  //     }
+  //   } on AppException catch (e) {
+  //     _setState(_state.copyWith(
+  //       isLoading: false,
+  //       errorMessage: e.message,
+  //     ));
+  //   } catch (e) {
+  //     _setState(_state.copyWith(
+  //       isLoading: false,
+  //       errorMessage: '이미지를 선택할 수 없습니다. 다시 시도해주세요.',
+  //     ));
+  //   }
+  // }
 
   void clearSelection() {
     _setState(const ImageSelectionState());

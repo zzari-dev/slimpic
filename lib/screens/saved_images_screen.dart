@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/compression_provider.dart';
 import '../core/constants.dart';
+import '../core/app_localizations.dart';
 
 class SavedImagesScreen extends StatefulWidget {
   const SavedImagesScreen({super.key});
@@ -20,7 +21,7 @@ class _SavedImagesScreenState extends State<SavedImagesScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFFAFAFC),
           appBar: AppBar(
-            title: const Text('저장된 이미지'),
+            title: Text(AppLocalizations.of(context)!.savedImages),
             backgroundColor: Colors.transparent,
             elevation: 0,
           ),
@@ -88,14 +89,14 @@ class _SavedImagesScreenState extends State<SavedImagesScreen> {
           ),
           const SizedBox(height: 24),
           Text(
-            '저장된 이미지가 없습니다',
+            AppLocalizations.of(context)!.noSavedImages,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: Colors.grey.shade600,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            '이미지를 압축하면 여기에 표시됩니다',
+            AppLocalizations.of(context)!.compressToSeeImages,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Colors.grey.shade500,
             ),
@@ -124,7 +125,7 @@ class FullImageScreen extends StatelessWidget {
           IconButton(
             onPressed: () => _shareImage(),
             icon: const Icon(Icons.share),
-            tooltip: '공유',
+            tooltip: AppLocalizations.of(context)!.share,
           ),
         ],
       ),

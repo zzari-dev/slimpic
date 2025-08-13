@@ -73,7 +73,7 @@ class AppProviderAdapter extends ChangeNotifier {
 
   // 기존 AppProvider 인터페이스 호환성 메서드들
   Future<void> pickSingleImage() => _imageSelection.pickSingleImage();
-  Future<void> pickMultipleImages() => _imageSelection.pickMultipleImages();
+  // Future<void> pickMultipleImages() => _imageSelection.pickMultipleImages(); // 다중 선택 기능 비활성화
   
   Future<void> compressImages() async {
     if (_imageSelection.state.hasImages) {
