@@ -44,7 +44,26 @@ class ImageService {
 
       for (int i = 0; i < data.images.length; i++) {
         final originalFile = data.images[i];
-        final bytes = await originalFile.readAsBytes();
+        final originalFormat = _getImageFormat(originalFile.path).toLowerCase();
+        
+        // HEIC 파일 처리
+        File processedFile = originalFile;
+        if (['heic', 'heif'].contains(originalFormat)) {
+          processedFile = await _convertHeicToJpeg(originalFile);
+          if (processedFile == originalFile) {
+            // HEIC 변환 실패
+            data.sendPort.send(CompressionResult(
+              compressedFiles: [],
+              originalSize: 0,
+              compressedSize: 0,
+              savedPercent: 0,
+              errorMessage: 'HEIC 파일 변환에 실패했습니다. Android 9 이상이 필요합니다.',
+            ));
+            return;
+          }
+        }
+        
+        final bytes = await processedFile.readAsBytes();
         final image = img.decodeImage(bytes);
         
         if (image == null) continue;
@@ -88,10 +107,10 @@ class ImageService {
         }
 
         // 압축 결과 예측 및 설정 조정
-        final originalFormat = _getImageFormat(originalFile.path);
-        var adjustedSettings = _predictAndAdjustSettings(optimizedSettings, bytes.length, originalFormat);
+        final finalFormat = _getImageFormat(processedFile.path);
+        var adjustedSettings = _predictAndAdjustSettings(optimizedSettings, bytes.length, finalFormat);
         
-        var compressedBytes = _encodeImage(processedImage, adjustedSettings, originalFormat);
+        var compressedBytes = _encodeImage(processedImage, adjustedSettings, finalFormat);
         
         // 원본보다 작아질 때까지 강제 압축 (핵심 로직)
         if (compressedBytes.length >= bytes.length) {
@@ -131,7 +150,7 @@ class ImageService {
               targetHeight: adjustedSettings.targetHeight,
               maintainAspectRatio: adjustedSettings.maintainAspectRatio,
             );
-            compressedBytes = _encodeImage(currentImage, newSettings, originalFormat);
+            compressedBytes = _encodeImage(currentImage, newSettings, finalFormat);
             
             // 디버그 로그
             print('Compression attempt $attempts: ${compressedBytes.length} bytes (quality: $currentQuality%, size: ${currentImage.width}x${currentImage.height})');
@@ -148,7 +167,7 @@ class ImageService {
         final compressionRatio = compressedBytes.length / bytes.length;
         print('Final compression: ${bytes.length} -> ${compressedBytes.length} bytes (${(compressionRatio * 100).toStringAsFixed(1)}%)');
         
-        final compressedFile = await _saveCompressedImage(compressedBytes, i, originalFormat);
+        final compressedFile = await _saveCompressedImage(compressedBytes, i, finalFormat);
         
         compressedFiles.add(compressedFile);
         totalOriginalSize += bytes.length;
@@ -532,6 +551,36 @@ class ImageService {
     } catch (e) {
       print('Error in _extractImageMetadata: $e');
       rethrow;
+    }
+  }
+
+  static Future<File> _convertHeicToJpeg(File heicFile) async {
+    try {
+      if (!Platform.isAndroid) {
+        // Android 이외 플랫폼에서는 변환 지원 안 함
+        return heicFile;
+      }
+      
+      final tempDir = await getTemporaryDirectory();
+      final outputPath = '${tempDir.path}/converted_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      
+      final success = await _platform.invokeMethod('convertHeic', {
+        'inputPath': heicFile.path,
+        'outputPath': outputPath,
+        'quality': 85, // 고품질 변환
+      });
+      
+      if (success == true) {
+        final convertedFile = File(outputPath);
+        if (await convertedFile.exists()) {
+          return convertedFile;
+        }
+      }
+      
+      return heicFile; // 변환 실패 시 원본 반환
+    } catch (e) {
+      print('HEIC conversion error: $e');
+      return heicFile; // 오류 시 원본 반환
     }
   }
 
