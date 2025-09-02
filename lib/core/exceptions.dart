@@ -30,23 +30,23 @@ class NetworkException extends AppException {
 
 // 구체적인 예외들
 class ImageFormatNotSupportedException extends ImageException {
-  const ImageFormatNotSupportedException() 
-    : super('지원하지 않는 이미지 형식입니다.', code: 'UNSUPPORTED_FORMAT');
+  const ImageFormatNotSupportedException([String? message]) 
+    : super(message ?? 'Unsupported image format', code: 'UNSUPPORTED_FORMAT');
 }
 
 class ImageTooLargeException extends ImageException {
-  const ImageTooLargeException() 
-    : super('이미지 파일이 너무 큽니다. (최대 50MB)', code: 'FILE_TOO_LARGE');
+  const ImageTooLargeException([String? message]) 
+    : super(message ?? 'Image file is too large (max 50MB)', code: 'FILE_TOO_LARGE');
 }
 
 class ImageCorruptedException extends ImageException {
-  const ImageCorruptedException() 
-    : super('손상된 이미지 파일입니다.', code: 'CORRUPTED_FILE');
+  const ImageCorruptedException([String? message]) 
+    : super(message ?? 'Corrupted image file', code: 'CORRUPTED_FILE');
 }
 
 class CompressionFailedException extends CompressionException {
-  const CompressionFailedException() 
-    : super('이미지 압축에 실패했습니다.', code: 'COMPRESSION_FAILED');
+  const CompressionFailedException([String? message]) 
+    : super(message ?? 'Image compression failed', code: 'COMPRESSION_FAILED');
 }
 
 class AlreadyOptimizedException extends CompressionException {
@@ -55,16 +55,16 @@ class AlreadyOptimizedException extends CompressionException {
 }
 
 class InsufficientStorageException extends StorageException {
-  const InsufficientStorageException() 
-    : super('저장 공간이 부족합니다.', code: 'INSUFFICIENT_STORAGE');
+  const InsufficientStorageException([String? message]) 
+    : super(message ?? 'Insufficient storage space', code: 'INSUFFICIENT_STORAGE');
 }
 
 class GalleryPermissionException extends PermissionException {
-  const GalleryPermissionException() 
-    : super('갤러리 접근 권한이 필요합니다.', code: 'GALLERY_PERMISSION');
+  const GalleryPermissionException([String? message]) 
+    : super(message ?? 'Gallery access permission required', code: 'GALLERY_PERMISSION');
 }
 
 class StoragePermissionException extends PermissionException {
-  const StoragePermissionException() 
-    : super('저장소 접근 권한이 필요합니다.', code: 'STORAGE_PERMISSION');
+  const StoragePermissionException([String? message]) 
+    : super(message ?? 'Storage access permission required', code: 'STORAGE_PERMISSION');
 }

@@ -64,6 +64,7 @@ class AppLocalizations {
       'megapixels': '메가픽셀',
       'fileSize': '파일크기',
       'imageComparison': '이미지 비교',
+      'startNew': '새로 시작',
     },
     'en': {
       'imageCompression': 'Image Compression',
@@ -112,6 +113,7 @@ class AppLocalizations {
       'megapixels': 'Megapixels',
       'fileSize': 'File Size',
       'imageComparison': 'Image Comparison',
+      'startNew': 'Start New',
     },
   };
 
@@ -161,6 +163,7 @@ class AppLocalizations {
   String get megapixels => _getValue('megapixels');
   String get fileSize => _getValue('fileSize');
   String get imageComparison => _getValue('imageComparison');
+  String get startNew => _getValue('startNew');
 
   String _getValue(String key) {
     final languageCode = locale.languageCode;

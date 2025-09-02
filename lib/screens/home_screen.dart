@@ -789,7 +789,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       label: Text(AppLocalizations.of(context)!.share),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: _showSavedImages,
@@ -798,6 +798,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _resetToInitialState,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(AppLocalizations.of(context)!.startNew),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
             ],
           ],
@@ -1100,7 +1114,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     label: Text(AppLocalizations.of(context)!.share),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _showSavedImages,
@@ -1109,6 +1123,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _resetToInitialState,
+                icon: const Icon(Icons.refresh),
+                label: Text(AppLocalizations.of(context)!.startNew),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
             ),
           ],
         ),
@@ -1425,6 +1453,41 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   style: TextStyle(color: Colors.orange.shade700),
                 ),
               ),
+            
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => compressionProvider.shareCompressedImage(),
+                    icon: const Icon(Icons.share),
+                    label: Text(AppLocalizations.of(context)!.share),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _showSavedImages,
+                    icon: const Icon(Icons.folder),
+                    label: Text(AppLocalizations.of(context)!.saved),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _resetToInitialState,
+                icon: const Icon(Icons.refresh),
+                label: Text(AppLocalizations.of(context)!.startNew),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1458,9 +1521,49 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 16),
           _buildImageDetailSection(AppLocalizations.of(context)!.originalImage, original, Colors.blue.shade600),
+          
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.read<CompressionProvider>().shareCompressedImage(),
+                  icon: const Icon(Icons.share),
+                  label: Text(AppLocalizations.of(context)!.share),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _showSavedImages,
+                  icon: const Icon(Icons.folder),
+                  label: Text(AppLocalizations.of(context)!.saved),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _resetToInitialState,
+              icon: const Icon(Icons.refresh),
+              label: Text(AppLocalizations.of(context)!.startNew),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  void _resetToInitialState() {
+    context.read<CompressionProvider>().reset();
+    context.read<ImageSelectionProvider>().reset();
   }
 
   void _showSavedImages() async {

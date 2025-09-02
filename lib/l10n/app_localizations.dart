@@ -100,231 +100,345 @@ abstract class AppLocalizations {
 
   /// No description provided for @imageCompression.
   ///
-  /// In ko, this message translates to:
-  /// **'이미지 압축'**
+  /// In en, this message translates to:
+  /// **'Image Compression'**
   String get imageCompression;
 
   /// No description provided for @selectImage.
   ///
-  /// In ko, this message translates to:
-  /// **'이미지 선택'**
+  /// In en, this message translates to:
+  /// **'Select Image'**
   String get selectImage;
 
   /// No description provided for @compressionGuide.
   ///
-  /// In ko, this message translates to:
-  /// **'이미지 압축 안내'**
+  /// In en, this message translates to:
+  /// **'Compression Guide'**
   String get compressionGuide;
 
   /// No description provided for @compressionInfo.
   ///
-  /// In ko, this message translates to:
-  /// **'• 이미지 크기를 줄여서 DCIM/SlimPic 폴더에 저장\n• HEIC, RAW → JPEG 변환으로 호환성 향상\n• 원본보다 크기가 작아질 때까지 자동 조정\n• 갤러리에서 압축된 이미지 즉시 확인 가능'**
+  /// In en, this message translates to:
+  /// **'• Reduce image size and save to DCIM/SlimPic folder\n• Convert HEIC, RAW → JPEG for better compatibility\n• Auto-adjust until smaller than original\n• View compressed images instantly in gallery'**
   String get compressionInfo;
 
   /// No description provided for @selected.
   ///
-  /// In ko, this message translates to:
-  /// **'선택됨'**
+  /// In en, this message translates to:
+  /// **'Selected'**
   String get selected;
 
   /// No description provided for @images.
   ///
-  /// In ko, this message translates to:
-  /// **'개'**
+  /// In en, this message translates to:
+  /// **'images'**
   String get images;
 
   /// No description provided for @compressionReady.
   ///
-  /// In ko, this message translates to:
-  /// **'압축 준비 완료'**
+  /// In en, this message translates to:
+  /// **'Ready to Compress'**
   String get compressionReady;
 
   /// No description provided for @readyInfo.
   ///
-  /// In ko, this message translates to:
-  /// **'• 압축된 이미지는 DCIM/SlimPic 폴더에 저장됩니다\n• 원본보다 크기가 작아질 때까지 자동 조정됩니다\n• 이미지 품질과 크기가 최적화됩니다'**
+  /// In en, this message translates to:
+  /// **'• Compressed images will be saved to DCIM/SlimPic folder\n• Auto-adjust until smaller than original size\n• Image quality and size will be optimized'**
   String get readyInfo;
 
   /// No description provided for @startCompression.
   ///
-  /// In ko, this message translates to:
-  /// **'이미지 압축 시작'**
+  /// In en, this message translates to:
+  /// **'Start Image Compression'**
   String get startCompression;
 
   /// No description provided for @compressing.
   ///
-  /// In ko, this message translates to:
-  /// **'압축 중...'**
+  /// In en, this message translates to:
+  /// **'Compressing...'**
   String get compressing;
 
   /// No description provided for @advancedSettings.
   ///
-  /// In ko, this message translates to:
-  /// **'고급 설정'**
+  /// In en, this message translates to:
+  /// **'Advanced Settings'**
   String get advancedSettings;
 
   /// No description provided for @compressionQuality.
   ///
-  /// In ko, this message translates to:
-  /// **'압축 품질'**
+  /// In en, this message translates to:
+  /// **'Compression Quality'**
   String get compressionQuality;
 
   /// No description provided for @resolutionAdjust.
   ///
-  /// In ko, this message translates to:
-  /// **'해상도 조절'**
+  /// In en, this message translates to:
+  /// **'Resolution Adjustment'**
   String get resolutionAdjust;
 
   /// No description provided for @width.
   ///
-  /// In ko, this message translates to:
-  /// **'너비'**
+  /// In en, this message translates to:
+  /// **'Width'**
   String get width;
 
   /// No description provided for @height.
   ///
-  /// In ko, this message translates to:
-  /// **'높이'**
+  /// In en, this message translates to:
+  /// **'Height'**
   String get height;
 
   /// No description provided for @share.
   ///
-  /// In ko, this message translates to:
-  /// **'공유'**
+  /// In en, this message translates to:
+  /// **'Share'**
   String get share;
 
   /// No description provided for @saved.
   ///
-  /// In ko, this message translates to:
-  /// **'저장됨'**
+  /// In en, this message translates to:
+  /// **'Saved'**
   String get saved;
 
   /// No description provided for @original.
   ///
-  /// In ko, this message translates to:
-  /// **'원본'**
+  /// In en, this message translates to:
+  /// **'Original'**
   String get original;
 
   /// No description provided for @compressed.
   ///
-  /// In ko, this message translates to:
-  /// **'압축됨'**
+  /// In en, this message translates to:
+  /// **'Compressed'**
   String get compressed;
 
   /// No description provided for @optimized.
   ///
-  /// In ko, this message translates to:
-  /// **'최적화됨'**
+  /// In en, this message translates to:
+  /// **'Optimized'**
   String get optimized;
 
   /// No description provided for @resolution.
   ///
-  /// In ko, this message translates to:
-  /// **'해상도'**
+  /// In en, this message translates to:
+  /// **'Resolution'**
   String get resolution;
 
   /// No description provided for @format.
   ///
-  /// In ko, this message translates to:
-  /// **'형식'**
+  /// In en, this message translates to:
+  /// **'Format'**
   String get format;
 
   /// No description provided for @megapixels.
   ///
-  /// In ko, this message translates to:
-  /// **'메가픽셀'**
+  /// In en, this message translates to:
+  /// **'Megapixels'**
   String get megapixels;
 
   /// No description provided for @fileSize.
   ///
-  /// In ko, this message translates to:
-  /// **'파일크기'**
+  /// In en, this message translates to:
+  /// **'File Size'**
   String get fileSize;
 
   /// No description provided for @ratio.
   ///
-  /// In ko, this message translates to:
-  /// **'비율'**
+  /// In en, this message translates to:
+  /// **'Ratio'**
   String get ratio;
 
   /// No description provided for @compressionSummary.
   ///
-  /// In ko, this message translates to:
-  /// **'압축 요약'**
+  /// In en, this message translates to:
+  /// **'Compression Summary'**
   String get compressionSummary;
 
   /// No description provided for @resolutionChanged.
   ///
-  /// In ko, this message translates to:
-  /// **'해상도 변경'**
+  /// In en, this message translates to:
+  /// **'Resolution Changed'**
   String get resolutionChanged;
 
   /// No description provided for @formatConversion.
   ///
-  /// In ko, this message translates to:
-  /// **'형식 변환'**
+  /// In en, this message translates to:
+  /// **'Format Conversion'**
   String get formatConversion;
 
   /// No description provided for @sizeSaved.
   ///
-  /// In ko, this message translates to:
-  /// **'크기 절약'**
+  /// In en, this message translates to:
+  /// **'Size Saved'**
   String get sizeSaved;
 
   /// No description provided for @detailedImageInfo.
   ///
-  /// In ko, this message translates to:
-  /// **'상세 이미지 정보'**
+  /// In en, this message translates to:
+  /// **'Detailed Image Info'**
   String get detailedImageInfo;
 
   /// No description provided for @originalImage.
   ///
-  /// In ko, this message translates to:
-  /// **'원본 이미지'**
+  /// In en, this message translates to:
+  /// **'Original Image'**
   String get originalImage;
 
   /// No description provided for @compressedImage.
   ///
-  /// In ko, this message translates to:
-  /// **'압축된 이미지'**
+  /// In en, this message translates to:
+  /// **'Compressed Image'**
   String get compressedImage;
 
   /// No description provided for @loadingImageInfo.
   ///
-  /// In ko, this message translates to:
-  /// **'이미지 정보를 불러오는 중...'**
+  /// In en, this message translates to:
+  /// **'Loading image info...'**
   String get loadingImageInfo;
 
   /// No description provided for @multipleCompressionComplete.
   ///
-  /// In ko, this message translates to:
-  /// **'다중 이미지 압축 완료'**
+  /// In en, this message translates to:
+  /// **'Multiple Image Compression Complete'**
   String get multipleCompressionComplete;
 
   /// No description provided for @totalImages.
   ///
-  /// In ko, this message translates to:
-  /// **'전체 이미지'**
+  /// In en, this message translates to:
+  /// **'Total Images'**
   String get totalImages;
 
   /// No description provided for @originalSize.
   ///
-  /// In ko, this message translates to:
-  /// **'원본 크기'**
+  /// In en, this message translates to:
+  /// **'Original Size'**
   String get originalSize;
 
   /// No description provided for @compressedSize.
   ///
-  /// In ko, this message translates to:
-  /// **'압축된 크기'**
+  /// In en, this message translates to:
+  /// **'Compressed Size'**
   String get compressedSize;
 
   /// No description provided for @compressedImages.
   ///
-  /// In ko, this message translates to:
-  /// **'압축된 이미지'**
+  /// In en, this message translates to:
+  /// **'Compressed Images'**
   String get compressedImages;
+
+  /// No description provided for @noImagesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No images selected.'**
+  String get noImagesSelected;
+
+  /// No description provided for @maxImagesExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum 5 images can be selected.'**
+  String get maxImagesExceeded;
+
+  /// No description provided for @compressionUnexpectedError.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred during compression'**
+  String get compressionUnexpectedError;
+
+  /// No description provided for @imageAnalysisError.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred during image analysis'**
+  String get imageAnalysisError;
+
+  /// No description provided for @savedImagesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load saved images'**
+  String get savedImagesLoadError;
+
+  /// No description provided for @imageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Image file not found.'**
+  String get imageNotFound;
+
+  /// No description provided for @shareImageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Image to share not found.'**
+  String get shareImageNotFound;
+
+  /// No description provided for @imageShareError.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred while sharing the image'**
+  String get imageShareError;
+
+  /// No description provided for @resultPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Result Preview'**
+  String get resultPreview;
+
+  /// No description provided for @selectedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected Images'**
+  String get selectedImages;
+
+  /// No description provided for @totalSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Size'**
+  String get totalSize;
+
+  /// No description provided for @originalImageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Image Info'**
+  String get originalImageInfo;
+
+  /// No description provided for @imageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Image file is too large (max 50MB)'**
+  String get imageTooLarge;
+
+  /// No description provided for @imageCorrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrupted image file'**
+  String get imageCorrupted;
+
+  /// No description provided for @unsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported image format'**
+  String get unsupportedFormat;
+
+  /// No description provided for @startNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Start New'**
+  String get startNew;
+
+  /// No description provided for @savedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Images'**
+  String get savedImages;
+
+  /// No description provided for @noSavedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved images'**
+  String get noSavedImages;
+
+  /// No description provided for @compressToSeeImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress images to see them here'**
+  String get compressToSeeImages;
 }
 
 class _AppLocalizationsDelegate

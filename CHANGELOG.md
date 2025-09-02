@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2024-12-19
+
+### Added
+- 📱 **HEIC 파일 지원**
+  - Android에서 HEIC/HEIF 파일을 JPEG로 자동 변환
+  - ImageDecoder API 사용 (Android 9+ 필요)
+  - 네이티브 변환으로 고품질 유지
+  - 변환 실패 시 사용자 친화적 에러 메시지
+
+### Technical
+- `ImageService`: HEIC 감지 및 변환 로직 추가
+- `MainActivity`: convertHeic 메서드 구현
+- Android 9 이상에서 HEIC → JPEG 변환 지원
+
+### Supported Formats
+- ✅ HEIC/HEIF → JPEG 변환
+- ✅ 기존 모든 이미지 형식 유지
+
 ## [1.0.1] - 2024-12-19
 
 ### Added

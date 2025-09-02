@@ -58,6 +58,15 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_PARAMS", "Parameters are null", null)
                     }
                 }
+                "getHeicMetadata" -> {
+                    val filePath = call.argument<String>("filePath")
+                    if (filePath != null) {
+                        val metadata = getHeicImageMetadata(filePath)
+                        result.success(metadata)
+                    } else {
+                        result.error("INVALID_PATH", "File path is null", null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -100,7 +109,16 @@ class MainActivity : FlutterActivity() {
                 "jpg", "jpeg", "jpe", "jfif" -> bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
                 "png" -> bytes.size >= 8 && bytes.sliceArray(0..7).contentEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
                 "webp" -> bytes.size >= 12 && bytes.sliceArray(0..3).contentEquals("RIFF".toByteArray()) && bytes.sliceArray(8..11).contentEquals("WEBP".toByteArray())
-                "heic", "heif" -> bytes.size >= 12 && bytes.sliceArray(4..11).contentEquals("ftypheic".toByteArray())
+                "heic", "heif" -> {
+                    if (bytes.size < 12) false
+                    else {
+                        val ftyp = bytes.sliceArray(4..7).contentEquals("ftyp".toByteArray())
+                        val heic = bytes.sliceArray(8..11).contentEquals("heic".toByteArray()) ||
+                                  bytes.sliceArray(8..11).contentEquals("mif1".toByteArray()) ||
+                                  bytes.sliceArray(8..11).contentEquals("msf1".toByteArray())
+                        ftyp && heic
+                    }
+                }
                 "bmp", "dib" -> bytes.size >= 2 && bytes[0] == 0x42.toByte() && bytes[1] == 0x4D.toByte()
                 "tiff", "tif" -> bytes.size >= 4 && ((bytes[0] == 0x49.toByte() && bytes[1] == 0x49.toByte()) || (bytes[0] == 0x4D.toByte() && bytes[1] == 0x4D.toByte()))
                 "gif" -> bytes.size >= 6 && (bytes.sliceArray(0..5).contentEquals("GIF87a".toByteArray()) || bytes.sliceArray(0..5).contentEquals("GIF89a".toByteArray()))
@@ -123,7 +141,7 @@ class MainActivity : FlutterActivity() {
         val file = File(filePath)
         val mimeType = getMimeType(file.extension.lowercase())
         
-        android.util.Log.d("SlimPic", "Adding to gallery: [SANITIZED], MIME: $mimeType")
+        android.util.Log.d("SlimPic", "Adding to gallery: ${file.name}, MIME: $mimeType")
         
         try {
             // 1. MediaScannerConnection 사용
@@ -148,15 +166,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
             
-            // 3. 추가적으로 전체 미디어 스캔 요청
-            try {
-                val scanIntent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE)
-                scanIntent.data = android.net.Uri.fromFile(file)
-                sendBroadcast(scanIntent)
-                android.util.Log.d("SlimPic", "Additional scan broadcast sent")
-            } catch (e: Exception) {
-                android.util.Log.e("SlimPic", "Additional scan failed: ${e.message}")
-            }
+
             
         } catch (e: Exception) {
             android.util.Log.e("SlimPic", "Gallery registration failed: ${e.message}")
@@ -218,6 +228,31 @@ class MainActivity : FlutterActivity() {
             "ico" -> "image/x-icon"
             "raw", "cr2", "nef", "arw", "dng" -> "image/jpeg" // RAW는 JPEG로 변환
             else -> "image/jpeg"
+        }
+    }
+
+    private fun getHeicImageMetadata(filePath: String): Map<String, Any>? {
+        if (!isValidImageFile(filePath)) {
+            android.util.Log.e("SlimPic", "Invalid HEIC file rejected")
+            return null
+        }
+        
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val source = ImageDecoder.createSource(File(filePath))
+                val bitmap = ImageDecoder.decodeBitmap(source)
+                val result = mapOf(
+                    "width" to bitmap.width,
+                    "height" to bitmap.height
+                )
+                bitmap.recycle()
+                result
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("SlimPic", "HEIC metadata extraction failed", e)
+            null
         }
     }
 

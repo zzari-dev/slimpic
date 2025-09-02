@@ -27,7 +27,7 @@ class CompressionProvider extends ChangeNotifier {
       _savedImages = await _repository.getSavedImages();
       notifyListeners();
     } catch (e) {
-      // 저장된 이미지 로드 실패는 무시
+      // Ignore saved images load failure
       _savedImages = [];
     }
   }
@@ -37,8 +37,13 @@ class CompressionProvider extends ChangeNotifier {
   }
 
   Future<void> compressImages(List<File> images, CompressionSettings settings) async {
-    if (images.isEmpty) return;
+    print('CompressionProvider: Starting compression with ${images.length} images');
+    if (images.isEmpty) {
+      print('CompressionProvider: No images to compress');
+      return;
+    }
 
+    print('CompressionProvider: Setting state to compressing');
     _setState(_state.copyWith(
       status: CompressionStatus.compressing,
       errorMessage: null,
@@ -46,7 +51,7 @@ class CompressionProvider extends ChangeNotifier {
     ));
 
     try {
-      // Analytics - 압축 시작
+      // Analytics - compression started
       if (images.isNotEmpty) {
         final firstImageStat = await images.first.stat();
         AnalyticsService.logCompressionStarted(
@@ -56,7 +61,9 @@ class CompressionProvider extends ChangeNotifier {
         );
       }
 
+      print('CompressionProvider: Calling repository.compressImages');
       final result = await _repository.compressImages(images, settings);
+      print('CompressionProvider: Repository returned result with ${result.compressedFiles.length} files');
 
       if (result.compressedFiles.isNotEmpty) {
         final compressedImageInfo = await _repository.analyzeImage(result.compressedFiles.first);
@@ -69,7 +76,7 @@ class CompressionProvider extends ChangeNotifier {
           compressedImageInfo: compressedImageInfo,
         );
 
-        // 저장된 이미지 목록 업데이트
+        // Update saved images list
         _savedImages = [
           ...result.compressedFiles,
           ..._savedImages,
@@ -82,7 +89,7 @@ class CompressionProvider extends ChangeNotifier {
           progress: 1.0,
         ));
 
-        // Analytics - 압축 완료
+        // Analytics - compression completed
         AnalyticsService.logCompressionCompleted(
           originalSize: result.originalSize,
           compressedSize: result.compressedSize,
@@ -90,10 +97,10 @@ class CompressionProvider extends ChangeNotifier {
           format: compressedImageInfo.format,
         );
         
-        // 전면 광고 표시
+        // Show interstitial ad
         _adService.showInterstitialAd();
       } else {
-        // 최적화 상태 처리
+        // Handle optimization state
         _setState(_state.copyWith(
           status: CompressionStatus.completed,
           result: result,
@@ -101,15 +108,17 @@ class CompressionProvider extends ChangeNotifier {
         ));
       }
     } on AppException catch (e) {
+      print('CompressionProvider: AppException caught: ${e.message}');
       _setState(_state.copyWith(
         status: CompressionStatus.error,
         errorMessage: e.message,
         progress: 0.0,
       ));
     } catch (e) {
+      print('CompressionProvider: Unexpected error: $e');
       _setState(_state.copyWith(
         status: CompressionStatus.error,
-        errorMessage: '압축 중 예상치 못한 오류가 발생했습니다.',
+        errorMessage: 'An unexpected error occurred during compression.',
         progress: 0.0,
       ));
     }

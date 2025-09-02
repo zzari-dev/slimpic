@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "334783580482",
+    "project_id": "slimpic-e551d",
+    "storage_bucket": "slimpic-e551d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:334783580482:android:4ca6ff6a47cbc8249e60db",
+        "android_client_info": {
+          "package_name": "co.zzari.slimpic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfEfUbYf0FIMkpQ_18l4T3CAnWkaRzFXY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -13,7 +13,8 @@ class AppConstants {
   static const String appOpenAdId = String.fromEnvironment('ADMOB_APP_OPEN_ID', defaultValue: 'ca-app-pub-3940256099942544/9257395921');
 
   // File paths
-  static const String androidDownloadPath = '/storage/emulated/0/Download';
+  static const String slimPicFolderName = 'SlimPic';
+  static const String dcimFolderName = 'DCIM';
   static const String filePrefix = 'SlimPic_';
   static const String tempFilePrefix = 'temp_heic_';
   static const String methodChannelName = 'co.zzari.slimpic/gallery';

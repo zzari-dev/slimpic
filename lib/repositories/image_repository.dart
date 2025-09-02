@@ -18,24 +18,27 @@ class ImageRepositoryImpl implements ImageRepository {
   @override
   Future<CompressionResult> compressImages(List<File> images, CompressionSettings settings) async {
     try {
+      print('ImageRepository: Starting compression with ${images.length} images');
       if (images.isEmpty) {
-        throw const CompressionException('선택된 이미지가 없습니다.');
+        throw const CompressionException('No images selected.');
       }
       
       if (images.length > 5) {
-        throw const CompressionException('최대 5개의 이미지만 선택할 수 있습니다.');
+        throw const CompressionException('Maximum 5 images can be selected.');
       }
       
       for (final image in images) {
+        print('ImageRepository: Validating image: ${image.path}');
         await _validateImageFile(image);
       }
       
-      // ImageService 직접 호출 대신 예외 처리 추가
+      print('ImageRepository: Calling ImageService.compressImages');
       final result = await ImageService.compressImages(images, settings);
+      print('ImageRepository: ImageService returned ${result.compressedFiles.length} files');
       
       // 결과 검증
       if (result.errorMessage != null && result.compressedFiles.isEmpty) {
-        if (result.errorMessage!.contains('이미')) {
+        if (result.errorMessage!.contains('already') || result.errorMessage!.contains('이미')) {
           throw AlreadyOptimizedException(result.errorMessage!);
         } else {
           throw CompressionFailedException();
@@ -47,7 +50,7 @@ class ImageRepositoryImpl implements ImageRepository {
     } on AppException {
       rethrow;
     } catch (e) {
-      throw CompressionException('압축 중 예상치 못한 오류가 발생했습니다: ${e.toString()}');
+      throw CompressionException('An unexpected error occurred during compression: ${e.toString()}');
     }
   }
   
@@ -59,7 +62,7 @@ class ImageRepositoryImpl implements ImageRepository {
     } on AppException {
       rethrow;
     } catch (e) {
-      throw ImageException('이미지 분석 중 오류가 발생했습니다: ${e.toString()}');
+      throw ImageException('An error occurred during image analysis: ${e.toString()}');
     }
   }
   
@@ -68,7 +71,7 @@ class ImageRepositoryImpl implements ImageRepository {
     try {
       return await _loadSavedImages();
     } catch (e) {
-      throw StorageException('저장된 이미지를 불러올 수 없습니다: ${e.toString()}');
+      throw StorageException('Unable to load saved images: ${e.toString()}');
     }
   }
   
@@ -76,17 +79,17 @@ class ImageRepositoryImpl implements ImageRepository {
   Future<void> shareImage(File image) async {
     try {
       if (!await image.exists()) {
-        throw const ImageException('공유할 이미지를 찾을 수 없습니다.');
+        throw const ImageException('Image to share not found.');
       }
       await Share.shareXFiles([XFile(image.path)]);
     } catch (e) {
-      throw ImageException('이미지 공유 중 오류가 발생했습니다: ${e.toString()}');
+      throw ImageException('An error occurred while sharing the image: ${e.toString()}');
     }
   }
   
   Future<void> _validateImageFile(File image) async {
     if (!await image.exists()) {
-      throw const ImageException('이미지 파일을 찾을 수 없습니다.');
+      throw const ImageException('Image file not found.');
     }
     
     final stat = await image.stat();
@@ -129,28 +132,39 @@ class ImageRepositoryImpl implements ImageRepository {
   
   Future<List<File>> _loadSavedImages() async {
     try {
-      Directory saveDir;
       if (Platform.isAndroid) {
-        // MediaStore API로 저장된 경로
-        saveDir = Directory('/storage/emulated/0/DCIM/SlimPic');
-      } else {
-        final appDir = await getExternalStorageDirectory();
-        saveDir = Directory('${appDir!.path}/DCIM/SlimPic');
-      }
-      
-      if (!await saveDir.exists()) {
+        // Android: Check DCIM/SlimPic folder in external storage
+        final externalDir = await getExternalStorageDirectory();
+        if (externalDir != null) {
+          final dcimDir = Directory('/storage/emulated/0/DCIM/SlimPic');
+          if (await dcimDir.exists()) {
+            final files = dcimDir.listSync()
+                .where((file) => file is File && file.path.contains(AppConstants.filePrefix))
+                .cast<File>()
+                .toList();
+            
+            files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+            return files;
+          }
+        }
         return [];
+      } else {
+        // Other platforms
+        final appDir = await getExternalStorageDirectory();
+        final saveDir = Directory('${appDir!.path}/${AppConstants.dcimFolderName}/${AppConstants.slimPicFolderName}');
+        
+        if (!await saveDir.exists()) {
+          return [];
+        }
+        
+        final files = saveDir.listSync()
+            .where((file) => file is File && file.path.contains(AppConstants.filePrefix))
+            .cast<File>()
+            .toList();
+        
+        files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+        return files;
       }
-      
-      final files = saveDir.listSync()
-          .where((file) => file is File && file.path.contains(AppConstants.filePrefix))
-          .cast<File>()
-          .toList();
-      
-      // 최신순으로 정렬
-      files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-      
-      return files;
     } catch (e) {
       return [];
     }

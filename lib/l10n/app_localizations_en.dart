@@ -124,4 +124,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressedImages => 'Compressed Images';
+
+  @override
+  String get noImagesSelected => 'No images selected.';
+
+  @override
+  String get maxImagesExceeded => 'Maximum 5 images can be selected.';
+
+  @override
+  String get compressionUnexpectedError =>
+      'An unexpected error occurred during compression';
+
+  @override
+  String get imageAnalysisError => 'An error occurred during image analysis';
+
+  @override
+  String get savedImagesLoadError => 'Unable to load saved images';
+
+  @override
+  String get imageNotFound => 'Image file not found.';
+
+  @override
+  String get shareImageNotFound => 'Image to share not found.';
+
+  @override
+  String get imageShareError => 'An error occurred while sharing the image';
+
+  @override
+  String get resultPreview => 'Result Preview';
+
+  @override
+  String get selectedImages => 'Selected Images';
+
+  @override
+  String get totalSize => 'Total Size';
+
+  @override
+  String get originalImageInfo => 'Original Image Info';
+
+  @override
+  String get imageTooLarge => 'Image file is too large (max 50MB)';
+
+  @override
+  String get imageCorrupted => 'Corrupted image file';
+
+  @override
+  String get unsupportedFormat => 'Unsupported image format';
+
+  @override
+  String get startNew => 'Start New';
+
+  @override
+  String get savedImages => 'Saved Images';
+
+  @override
+  String get noSavedImages => 'No saved images';
+
+  @override
+  String get compressToSeeImages => 'Compress images to see them here';
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
@@ -17,6 +18,7 @@ class ImageSelectionProvider extends ChangeNotifier {
 
   final ImageRepository _repository;
   final ImagePicker _picker = ImagePicker();
+  static const _platform = MethodChannel('co.zzari.slimpic/gallery');
 
   ImageSelectionProvider(this._repository);
 
@@ -48,7 +50,7 @@ class ImageSelectionProvider extends ChangeNotifier {
     } catch (e) {
       _setState(_state.copyWith(
         isLoading: false,
-        errorMessage: '이미지를 선택할 수 없습니다. 다시 시도해주세요.',
+        errorMessage: 'Unable to select image. Please try again.',
       ));
     }
   }
@@ -95,6 +97,10 @@ class ImageSelectionProvider extends ChangeNotifier {
     _setState(const ImageSelectionState());
   }
 
+  void reset() {
+    _setState(const ImageSelectionState());
+  }
+
   void clearError() {
     _setState(_state.copyWith(errorMessage: null));
   }
@@ -114,8 +120,52 @@ class ImageSelectionProvider extends ChangeNotifier {
   Future<ImageMetadata> _analyzeImage(File file) async {
     try {
       final bytes = await file.readAsBytes();
-      final image = img.decodeImage(bytes);
       final stat = await file.stat();
+      final format = path.extension(file.path).substring(1).toUpperCase();
+      
+      img.Image? image;
+      
+      // HEIC 파일 메타데이터 읽기
+      if (['HEIC', 'HEIF'].contains(format)) {
+        try {
+          final metadata = await _getHeicMetadata(file.path);
+          if (metadata != null) {
+            final width = metadata['width'] as int;
+            final height = metadata['height'] as int;
+            final aspectRatio = height > 0 ? width / height : 0.0;
+            final megapixels = ((width * height) / 1000000).toStringAsFixed(1);
+            
+            return ImageMetadata(
+              width: width,
+              height: height,
+              format: format,
+              fileSize: bytes.length,
+              fileName: path.basename(file.path),
+              filePath: file.path,
+              dateModified: stat.modified,
+              aspectRatio: aspectRatio,
+              megapixels: megapixels,
+            );
+          }
+        } catch (e) {
+          print('HEIC metadata extraction failed: $e');
+        }
+        
+        // 메타데이터 추출 실패시 기본값
+        return ImageMetadata(
+          width: 0,
+          height: 0,
+          format: format,
+          fileSize: bytes.length,
+          fileName: path.basename(file.path),
+          filePath: file.path,
+          dateModified: stat.modified,
+          aspectRatio: 0.0,
+          megapixels: 'Unknown',
+        );
+      }
+      
+      image = img.decodeImage(bytes);
       
       final width = image?.width ?? 0;
       final height = image?.height ?? 0;
@@ -125,7 +175,7 @@ class ImageSelectionProvider extends ChangeNotifier {
       return ImageMetadata(
         width: width,
         height: height,
-        format: path.extension(file.path).substring(1).toUpperCase(),
+        format: format,
         fileSize: bytes.length,
         fileName: path.basename(file.path),
         filePath: file.path,
@@ -134,7 +184,6 @@ class ImageSelectionProvider extends ChangeNotifier {
         megapixels: megapixels,
       );
     } catch (e) {
-      // 기본값 반환
       final stat = await file.stat();
       return ImageMetadata(
         width: 0,
@@ -162,6 +211,16 @@ class ImageSelectionProvider extends ChangeNotifier {
       (sum, file) => sum + file.lengthSync(),
     );
     return _formatFileSize(totalSize);
+  }
+
+  Future<Map<String, dynamic>?> _getHeicMetadata(String filePath) async {
+    try {
+      final result = await _platform.invokeMethod('getHeicMetadata', {'filePath': filePath});
+      return result?.cast<String, dynamic>();
+    } catch (e) {
+      print('Failed to get HEIC metadata: $e');
+      return null;
+    }
   }
 
   String _formatFileSize(int bytes) {

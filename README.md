@@ -9,24 +9,28 @@
 ## ✨ 주요 기능
 
 ### 🎯 핵심 압축 기능
-- 📱 **스마트 이미지 선택**: 단일 이미지 선택 (다중 선택 기능 제거로 단순화)
-- ⚡ **고속 배치 압축**: Isolate 기반 백그라운드 처리
-- 🎨 **압축 프리셋**: 소셜미디어, 이메일, 웹, 인쇄용 최적화
-- 📐 **해상도 조절**: 비율 유지하며 크기 조정
-- 🎚️ **품질 조절**: 10% ~ 100% 세밀한 조정
-- 압축 완료시 원본싸이즈보다 무조건 적어야함.
+- 📱 **단일 이미지 선택**: 갤러리에서 이미지 선택 (단순화된 UI)
+- ⚡ **고속 압축**: Isolate 기반 백그라운드 처리로 UI 블로킹 없음
+- 📱 **HEIC 자동 변환**: Android 9+에서 HEIC/HEIF → JPEG 자동 변환
+- 📐 **스마트 해상도 조절**: 파일 크기에 따른 자동 해상도 최적화
+- 🎚️ **품질 조절**: 10% ~ 100% 세밀한 품질 조정
+- 🔄 **강제 압축**: 원본보다 작아질 때까지 자동 품질/해상도 조정
+- 📊 **실시간 비교**: 원본 vs 압축 이미지 나란히 비교
 
 ### 🔒 개인정보 보호
-- 🗑️ **EXIF 메타데이터 제거**: 촬영 정보 삭제
+- 🗑️ **EXIF 메타데이터 제거**: 촬영 정보 자동 삭제
 - 📍 **GPS 위치 정보 삭제**: 위치 추적 방지
-- 🔐 **완전한 로컬 처리**: 클라우드 업로드 없음
+- 🔐 **완전한 로컬 처리**: 모든 압축이 기기 내에서 수행
+- 🚫 **클라우드 업로드 없음**: 개인정보 유출 방지
 
 ### 📊 사용자 경험
-- 📈 **압축 통계**: 절약된 용량과 압축률 표시
-- 💾 **자동 저장**: Downloads 폴더 직접 저장
-- 📤 **원터치 공유**: 압축 후 즉시 공유
-- 📁 **이미지 갤러리**: 저장된 이미지 관리
+- 📈 **압축 통계**: 절약된 용량과 압축률 실시간 표시
+- 💾 **자동 저장**: DCIM/SlimPic 폴더에 자동 저장
+- 📤 **원터치 공유**: 압축 후 즉시 공유 기능
+- 📁 **저장된 이미지 관리**: 그리드 뷰로 압축 이미지 관리
 - 🔍 **전체화면 뷰어**: Hero 애니메이션 지원
+- 🔄 **새로 시작**: 압축 완료 후 초기 화면 복귀
+- 🌐 **다국어 지원**: 한국어/영어 자동 전환
 
 ## 📱 스크린샷
 
@@ -100,7 +104,7 @@ flutter test
 
 | 플랫폼 | 상태 | 최소 버전 | 특별 기능 |
 |:---:|:---:|:---:|:---|
-| 📱 **Android** | ✅ 완전 지원 | API 21+ | HEIC 변환, 갤러리 등록 |
+| 📱 **Android** | ✅ 완전 지원 | API 21+ | HEIC 변환 (API 28+), 갤러리 등록 |
 | 🍎 **iOS** | ✅ 완전 지원 | iOS 12+ | 네이티브 이미지 처리 |
 | 🖥️ **Windows** | ✅ 지원 | Windows 10+ | 데스크톱 최적화 |
 | 💻 **macOS** | ✅ 지원 | macOS 10.14+ | 네이티브 성능 |
@@ -162,11 +166,12 @@ flutter test
    - 원터치 공유 또는 자동 저장
    - 저장된 이미지 갤러리에서 관리
 
-### 💡 고급 팁
-- **신속한 압축**: 단일 이미지 선택으로 빠른 처리
-- **프리셋 활용**: 용도에 맞는 프리셋으로 최적 압축
-- **품질 미세 조정**: 슬라이더로 압축률과 품질의 균형 조절
-- **다국어 지원**: 시스템 언어에 따라 자동으로 UI 언어 전환
+### 💡 사용 팁
+- **고급 설정**: 품질 슬라이더와 해상도 직접 조정 가능
+- **HEIC 지원**: iPhone 사진(HEIC)도 자동으로 JPEG 변환 후 압축
+- **메타데이터 확인**: 압축 전후 이미지 정보 상세 비교
+- **배치 최적화**: 파일 크기에 따른 자동 해상도 조정
+- **강제 압축**: 원본보다 작아질 때까지 반복 압축
 
 ## 📁 파일 저장 위치
 
@@ -189,92 +194,42 @@ SlimPic_[타임스탬프]_[인덱스].[확장자]
 | 항목 | 정보 |
 |:---|:---|
 | **패키지명** | `co.zzari.slimpic` |
-| **현재 버전** | `1.0.0+1` |
+| **현재 버전** | `1.0.0+7` |
 | **최소 SDK** | Android API 21, iOS 12.0 |
+| **HEIC 지원** | Android API 28+ (Android 9+) |
 | **타겟 SDK** | Android API 34, iOS 17.0 |
-| **빌드 도구** | Flutter 3.8.1, Dart 3.0 |
-| **라이선스** | MIT License |
+| **빌드 도구** | Flutter 3.8.1+, Dart 3.0+ |
+| **아키텍처** | Clean Architecture + Repository Pattern |
 
 ### 📊 프로젝트 통계
-- **총 코드 라인**: ~2,000 lines
-- **테스트 커버리지**: 85%+
+- **총 코드 라인**: ~3,500 lines
 - **지원 언어**: 한국어, 영어 (완전한 다국어 지원)
-- **앱 크기**: ~15MB (APK)
+- **압축 엔진**: Dart image 패키지 + Android 네이티브 HEIC 변환
+- **앱 크기**: ~20MB (APK)
+- **지원 형식**: JPEG, PNG, WEBP, HEIC, BMP, TIFF, GIF
 
 ## 🚀 로드맵
 
-### 📅 v1.1.0 (2024 Q1)
+### 📅 v1.1.0 (완료)
+- [x] 📱 **단일 이미지 선택**: UI 단순화 완료
+- [x] 🔒 **개인정보 보호**: EXIF/GPS 제거 구현
+- [x] 🌐 **다국어 지원**: 한국어/영어 완료
+- [x] 📱 **HEIC 지원**: Android 9+ 자동 변환
+- [x] 🔄 **새로 시작 기능**: 압축 후 초기화
+- [x] 📊 **상세 비교**: 원본/압축 이미지 정보 표시
+
+### 📅 v1.2.0 (예정)
 - [ ] 📷 **카메라 직접 촬영**: 촬영 후 즉시 압축
-- [ ] 🎨 **압축 프리셋 확장**: ✅ 이미 구현됨
-- [ ] 🔒 **개인정보 보호 강화**: ✅ EXIF/GPS 제거 구현됨
-- [x] 🌐 **다국어 지원**: ✅ 한국어/영어 완료 (일본어, 중국어 예정)
+- [ ] 🎨 **압축 프리셋**: 소셜미디어, 이메일, 웹용 프리셋
+- [ ] 📈 **사용 통계**: 총 절약 용량 및 압축 횟수 표시
+- [ ] 🔄 **다중 이미지**: 여러 이미지 동시 압축 (선택적)
 
-### 📅 v1.2.0 (2024 Q2)
-- [ ] 📈 **사용 통계 대시보드**
-  - 총 절약된 용량 표시
-  - 압축 횟수 및 성공률
-  - 월별/일별 사용량 그래프
-- [ ] 🎯 **AI 기반 최적화**
-  - 이미지 내용 분석 후 자동 품질 조절
-  - 얼굴/텍스트 영역 품질 보존
-
-### 📅 v1.3.0 (2024 Q3)
-- [ ] ☁️ **클라우드 연동**
-  - Google Drive, Dropbox 직접 업로드
-  - 자동 백업 및 동기화
-- [ ] 🔄 **배치 작업 스케줄러**
-  - 특정 시간에 자동 압축
-  - 폴더 모니터링 및 자동 처리
-
-### 📅 v2.0.0 (2024 Q4)
-- [ ] 🎬 **비디오 압축 지원**
-- [ ] 🖼️ **PDF 이미지 압축**
-- [ ] 🔌 **플러그인 시스템**
-- [ ] 💼 **기업용 기능** (대량 처리, API 연동)
+### 📅 v2.0.0 (장기 계획)
+- [ ] 🎬 **비디오 압축**: 동영상 파일 압축 지원
+- [ ] 🖼️ **PDF 압축**: PDF 내 이미지 압축
+- [ ] ☁️ **클라우드 연동**: Google Drive, Dropbox 연동
+- [ ] 🎯 **AI 최적화**: 이미지 내용 기반 자동 품질 조절
 
 ## 📄 라이선스
 
-```
-MIT License
-
-Copyright (c) 2024 SlimPic Team
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-```
-
-## 🤝 기여하기
-
-### 🐛 버그 리포트
-이슈를 발견하셨나요? [GitHub Issues](https://github.com/your-repo/slimpic/issues)에서 버그를 신고해주세요.
-
-### 💡 기능 제안
-새로운 기능 아이디어가 있으시면 [Discussions](https://github.com/your-repo/slimpic/discussions)에서 제안해주세요.
-
-### 🔧 개발 참여
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📞 지원 및 문의
-
-- 📧 **이메일**: support@slimpic.app
-- 💬 **Discord**: [SlimPic Community](https://discord.gg/slimpic)
-- 🐦 **Twitter**: [@SlimPicApp](https://twitter.com/SlimPicApp)
-- 📱 **앱스토어 리뷰**: 별점과 리뷰로 응원해주세요!
-
----
-
-<div align="center">
-  <p>Made with ❤️ by SlimPic Team</p>
-  <p>⭐ 이 프로젝트가 도움이 되셨다면 Star를 눌러주세요!</p>
-</div>
+ZZari corp

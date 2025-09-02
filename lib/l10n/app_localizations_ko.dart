@@ -123,4 +123,61 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get compressedImages => '압축된 이미지';
+
+  @override
+  String get noImagesSelected => '선택된 이미지가 없습니다.';
+
+  @override
+  String get maxImagesExceeded => '최대 5개의 이미지만 선택할 수 있습니다.';
+
+  @override
+  String get compressionUnexpectedError => '압축 중 예상치 못한 오류가 발생했습니다';
+
+  @override
+  String get imageAnalysisError => '이미지 분석 중 오류가 발생했습니다';
+
+  @override
+  String get savedImagesLoadError => '저장된 이미지를 불러올 수 없습니다';
+
+  @override
+  String get imageNotFound => '이미지 파일을 찾을 수 없습니다.';
+
+  @override
+  String get shareImageNotFound => '공유할 이미지를 찾을 수 없습니다.';
+
+  @override
+  String get imageShareError => '이미지 공유 중 오류가 발생했습니다';
+
+  @override
+  String get resultPreview => '결과 미리보기';
+
+  @override
+  String get selectedImages => '선택된 이미지';
+
+  @override
+  String get totalSize => '전체 크기';
+
+  @override
+  String get originalImageInfo => '원본 이미지 정보';
+
+  @override
+  String get imageTooLarge => '이미지 파일이 너무 큽니다. (최대 50MB)';
+
+  @override
+  String get imageCorrupted => '손상된 이미지 파일입니다.';
+
+  @override
+  String get unsupportedFormat => '지원하지 않는 이미지 형식입니다.';
+
+  @override
+  String get startNew => '새로 시작';
+
+  @override
+  String get savedImages => '저장된 이미지';
+
+  @override
+  String get noSavedImages => '저장된 이미지가 없습니다';
+
+  @override
+  String get compressToSeeImages => '이미지를 압축하면 여기에 표시됩니다';
 }
