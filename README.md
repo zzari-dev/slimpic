@@ -194,7 +194,7 @@ SlimPic_[타임스탬프]_[인덱스].[확장자]
 | 항목 | 정보 |
 |:---|:---|
 | **패키지명** | `co.zzari.slimpic` |
-| **현재 버전** | `1.0.0+7` |
+| **현재 버전** | `1.1.0+8` |
 | **최소 SDK** | Android API 21, iOS 12.0 |
 | **HEIC 지원** | Android API 28+ (Android 9+) |
 | **타겟 SDK** | Android API 34, iOS 17.0 |
